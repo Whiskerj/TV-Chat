@@ -36,18 +36,19 @@ textarea{flex:1;resize:none;max-height:120px;border:1px solid rgba(255,255,255,.
 textarea::placeholder{color:rgba(255,255,255,.4)}
 #s{width:36px;height:36px;border-radius:50%;border:0;background:#0a84ff;color:#fff;font-size:18px;flex:none;opacity:.35}
 #s.on{opacity:1}
-#sheet{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(5,8,16,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:9}
-#box{background:rgba(30,40,66,.94);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;width:86%;max-width:340px;text-align:left;font-size:15px}
-#box h2{margin:0 0 6px;font-size:18px;text-align:center}
+#sheet,#act{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(5,8,16,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:9}
+#box,#abox{background:rgba(30,40,66,.94);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;width:86%;max-width:340px;text-align:left;font-size:15px}
+#box h2,#abox h2{margin:0 0 6px;font-size:18px;text-align:center}
 #box label{display:block;font-size:12px;color:rgba(255,255,255,.6);margin:12px 0 4px}
 #box input{width:100%;font-size:17px;padding:11px 14px;border-radius:14px;border:0;background:rgba(255,255,255,.12);color:#fff;outline:none}
-#ok{display:block;background:#0a84ff;border-radius:14px;padding:12px;font-size:16px;font-weight:600;text-align:center;margin-top:16px}
+#emo{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}#emo b{font-size:24px;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}#emo b.on{background:#0a84ff}#clr{display:block;text-align:center;margin-top:12px;font-size:14px;color:#ff6b6b}.act{display:block;background:rgba(255,255,255,.12);border-radius:14px;padding:12px;font-size:16px;text-align:center;margin-top:8px}.act.bad{color:#ff6b6b}.hr{font-size:12px;margin:-4px 8px 0;color:#ff5a7a}#ok{display:block;background:#0a84ff;border-radius:14px;padding:12px;font-size:16px;font-weight:600;text-align:center;margin-top:16px}
 </style></head><body>
 <header><div class=av>&#x1F4FA;</div><h1 id=ttl>TV</h1><div class=st id=st></div><button id=edit type=button aria-label=Edit>&#x270E;</button></header>
 <div id=hint><b id=hx>&times;</b>To keep this chat on your phone: tap <span id=sh>Share</span>, then <u>Add to Home Screen</u>. Keep the link private: anyone with it can read the chat.</div>
 <div id=msgs><div id=empty></div></div>
 <form id=f><textarea id=t rows=1 placeholder="Message"></textarea><button id=s type=submit>&#8593;</button></form>
-<div id=sheet><div id=box><h2 id=sh2>Who are you?</h2><label>Your name</label><input id=n maxlength=20 placeholder="Your name" autocomplete=off><div id=tvw><label>Name of the TV</label><input id=tn maxlength=24 placeholder="Mom's TV" autocomplete=off></div><b id=ok>Done</b></div></div>
+<div id=sheet><div id=box><h2 id=sh2>Who are you?</h2><label>Your name</label><input id=n maxlength=20 placeholder="Your name" autocomplete=off><label>Your picture</label><div id=emo></div><div id=tvw><label>Name of the TV</label><input id=tn maxlength=24 placeholder="Mom's TV" autocomplete=off></div><b id=ok>Done</b><b id=clr>Clear this chat on my phone</b></div></div>
+<div id=act><div id=abox><h2 id=ah></h2><div id=ab></div><b class=act id=ac>Close</b></div></div>
 <script>
 (function(){
 'use strict';
@@ -67,7 +68,7 @@ function rid(){var a=crypto.getRandomValues(new Uint8Array(9));return b64u(a)}
 var P={};location.hash.replace(/^#/,'').split('&').forEach(function(p){var i=p.indexOf('=');if(i>0){try{P[p.slice(0,i)]=decodeURIComponent(p.slice(i+1))}catch(e){}}});
 var KEY=(P.k||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 if(KEY.length>=20){ls('xk',KEY);if(P.n&&!ls('xtv_set'))ls('xtv',P.n)}else KEY=ls('xk')||'';
-var TVNAME=ls('xtv')||'TV',me=ls('xn')||'',DEV=ls('xd');if(!DEV){DEV=rid();ls('xd',DEV)}
+var TVNAME=ls('xtv')||'TV',me=ls('xn')||'',EMO=ls('xe')||'',DEV=ls('xd');if(!DEV){DEV=rid();ls('xd',DEV)}
 var aes=null,TOPIC='',H={},tvSeen=0,checkUntil=0,lastPing=0,es=null,lastId='',errs=0,box=$('msgs'),t=$('t'),s=$('s'),firstLoad=true;
 function title(){$('ttl').textContent=TVNAME;document.title=TVNAME}
 
@@ -116,7 +117,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1?' fail':'');b.textContent=m.x;
+  var b=document.createElement('div');b.className='b'+(m.st===-1?' fail':'');b.textContent=m.x+((isMe&&m.hr)||(!isMe&&m.mh)?'  \u2665':'');wire(b,m);
   if(m.st===-1){b.onclick=function(){m.st=0;render();post(m)}}
   row.appendChild(b);
   var tm=document.createElement('div');tm.className='time';tm.textContent=stamp(m.ts);row.appendChild(tm);
@@ -126,13 +127,34 @@ function render(){
  if(near||firstLoad)box.scrollTop=box.scrollHeight;
 }
 
+function wire(b,m){
+ var tm=null,lp=false;
+ function start(){lp=false;tm=setTimeout(function(){lp=true;actions(m)},550)}
+ function stop(){clearTimeout(tm)}
+ b.addEventListener('touchstart',start,{passive:true});b.addEventListener('touchend',stop);b.addEventListener('touchmove',stop);b.addEventListener('touchcancel',stop);
+ b.addEventListener('contextmenu',function(e){e.preventDefault();actions(m)});
+ var last=0;b.addEventListener('click',function(){if(lp){lp=false;return}if(m.st===-1)return;var n=Date.now();if(n-last<350&&m.f==='tv')heart(m);last=n});
+}
+function heart(m){m.mh=m.mh?0:1;fire(env('x',{ref:m.id,e:m.mh}));save();render()}
+function actions(m){
+ $('ah').textContent=m.x.length>40?m.x.slice(0,40)+'\u2026':m.x;var ab=$('ab');ab.textContent='';
+ function btn(txt,bad,fn){var x=document.createElement('b');x.className='act'+(bad?' bad':'');x.textContent=txt;x.onclick=function(){$('act').style.display='none';fn()};ab.appendChild(x)}
+ if(m.f==='tv')btn(m.mh?'Remove heart':'\u2665  Heart',0,function(){heart(m)});
+ btn('Delete (only on my phone)',1,function(){delId([m.id]);delete H[m.id];save();render()});
+ $('act').style.display='flex';
+}
+$('ac').onclick=function(){$('act').style.display='none'};
 function got(o,ntime){
  if(!o||!o.t)return;
  if(o.f==='tv'){if(ntime>tvSeen){tvSeen=ntime;ls('xseen'+TOPIC,String(tvSeen))}}
  if(o.t==='m'&&o.id&&typeof o.x==='string'){
+  if(gone(o.id))return;
   var old=H[o.id];
   if(old){if(old.st<1&&old.st!==-1)old.st=1;if(old.st===-1)old.st=1}
-  else H[o.id]={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:o.x.slice(0,2000),ts:+o.ts||ntime,st:o.d===DEV?1:0};
+  else{H[o.id]={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:o.x.slice(0,2000),ts:+o.ts||ntime,st:o.d===DEV?1:0};
+   if(o.f==='tv'){fire(env('d',{ref:o.id}));if(!document.hidden)fire(env('r',{ref:o.id}));else H[o.id].unr=1}}
+ }else if(o.t==='x'&&o.f==='tv'&&o.ref){
+  var hm=H[o.ref];if(hm&&hm.d===DEV)hm.hr=o.e===1?1:0;
  }else if((o.t==='d'||o.t==='r')&&o.ref){
   var m=H[o.ref],v=o.t==='r'?3:2;
   if(m&&m.d===DEV&&m.st<v)m.st=v;
@@ -155,6 +177,12 @@ function send(text){
  H[o.id]={id:o.id,f:'p',d:DEV,n:me,x:text,ts:o.ts,st:0};
  render();box.scrollTop=box.scrollHeight;post(H[o.id]).catch(function(){});
 }
+function env(type,extra){var o={t:type,id:rid(),f:'p',d:DEV,n:me,ts:Math.floor(Date.now()/1000)};for(var k in extra)o[k]=extra[k];return o}
+function fire(o){seal(o).then(function(b){return fetch(NTFY+TOPIC,{method:'POST',body:b})}).catch(function(){})}
+function profile(){if(me)fire(env('i',{e:EMO}))}
+function DEL(){try{return JSON.parse(ls('xdel'+TOPIC)||'[]')}catch(e){return[]}}
+function delId(ids){var a=DEL().concat(ids).slice(-600);ls('xdel'+TOPIC,JSON.stringify(a))}
+function gone(id){return DEL().indexOf(id)>=0}
 function ping(force){
  var now=Date.now();if(!force&&now-lastPing<30000)return;lastPing=now;
  checkUntil=now+9000;paintStatus();setTimeout(paintStatus,9200);
@@ -175,12 +203,16 @@ function connect(){
 /* ---- screens ---- */
 function sheet(first){
  $('sh2').textContent=first?'Who are you?':'Names';
- $('n').value=me;$('tn').value=TVNAME;$('tvw').style.display=first?'none':'block';
+ $('n').value=me;$('tn').value=TVNAME;emoRow();$('clr').style.display=first?'none':'block';$('tvw').style.display=first?'none':'block';
  $('sheet').style.display='flex';setTimeout(function(){$(first||!me?'n':'tn').focus()},200);
 }
+var EMOS=['\uD83D\uDE00','\uD83D\uDE0E','\uD83E\uDD70','\uD83D\uDC36','\uD83D\uDC31','\uD83E\uDD8A','\uD83C\uDF1F','\uD83C\uDF3A','\u26BD','\uD83C\uDFB8','\uD83D\uDE80','\u2764\uFE0F'];
+function emoRow(){var r=$('emo');r.textContent='';EMOS.forEach(function(e){var b=document.createElement('b');b.textContent=e;if(e===EMO)b.className='on';b.onclick=function(){EMO=(EMO===e?'':e);emoRow()};r.appendChild(b)})}
+$('clr').onclick=function(){if($('clr').getAttribute('data-s')!=='1'){$('clr').setAttribute('data-s','1');$('clr').textContent='Tap again to clear';return}
+ $('clr').removeAttribute('data-s');$('clr').textContent='Clear this chat on my phone';delId(Object.keys(H));H={};save();$('sheet').style.display='none';render()};
 $('ok').onclick=function(){
  var v=$('n').value.replace(/[\n]/g,'').trim();if(!v)return;
- me=v;ls('xn',me);
+ me=v;ls('xn',me);ls('xe',EMO);profile();
  var tn=$('tn').value.trim();if($('tvw').style.display!=='none'&&tn){TVNAME=tn;ls('xtv',tn);ls('xtv_set','1')}
  $('sheet').style.display='none';title();render();begin();
 };
@@ -195,10 +227,10 @@ if(!standalone&&!ls('xhint')){$('hint').style.display='block';if(!/iPhone|iPad/.
 var started=false;
 function begin(){
  if(started||!me||!aes)return;started=true;
- load();render();paintStatus();ping(true);connect();
+ load();render();paintStatus();ping(true);profile();connect();
  setInterval(paintStatus,5000);
  setInterval(function(){if(!document.hidden)ping(false)},90000);
- document.addEventListener('visibilitychange',function(){if(!document.hidden){if(!es)connect();ping(false)}});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden){if(!es)connect();ping(false);Object.keys(H).forEach(function(k){if(H[k].unr){H[k].unr=0;fire(env('r',{ref:k}))}});save()}});
  window.addEventListener('online',function(){connect();Object.keys(H).forEach(function(k){if(H[k].st===-1&&H[k].d===DEV){H[k].st=0;post(H[k])}})});
 }
 title();
