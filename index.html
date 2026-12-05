@@ -1,0 +1,212 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes>
+<meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
+<meta name=theme-color content="#0b1220"><meta name=referrer content=no-referrer><title>TV Chat</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 80% at 20% 0%,#24365f 0%,#0d1424 55%,#070a12 100%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overscroll-behavior:none}
+header{z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;text-align:center;background:rgba(20,28,48,.55);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.08);position:relative}
+.av{width:44px;height:44px;border-radius:50%;margin:0 auto 4px;background:linear-gradient(145deg,#6aa8ff,#7a5cff);display:flex;align-items:center;justify-content:center;font-size:22px}
+h1{margin:0;font-size:15px;font-weight:600}
+.st{font-size:11.5px;color:rgba(255,255,255,.6);min-height:15px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8e8e93;margin-right:5px;vertical-align:1px}
+.dot.on{background:#34c759}.dot.wait{background:#ff9f0a}
+#edit{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 12px);width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.1);border:0;color:#fff;font-size:15px;opacity:1}
+#msgs{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:touch}
+.day{text-align:center;font-size:11.5px;color:rgba(255,255,255,.5);margin:14px 0 6px}
+.row{display:flex;flex-direction:column;margin:2px 0}
+.row.me{align-items:flex-end}
+.row.them{align-items:flex-start}
+.who{font-size:11px;color:rgba(255,255,255,.55);margin:6px 12px 2px}
+.b{max-width:78%;padding:8px 13px;border-radius:19px;font-size:16.5px;line-height:1.28;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.me .b{background:linear-gradient(#2b97ff,#0a7cff);border-bottom-right-radius:6px}
+.them .b{background:rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom-left-radius:6px}
+.tv .b{background:rgba(255,255,255,.22)}
+.me .b.fail{background:#8a2430}
+.time{font-size:10.5px;color:rgba(255,255,255,.4);margin:2px 10px}
+.rc{font-size:11px;color:rgba(255,255,255,.55);margin:1px 10px 4px}
+.rc.bad{color:#ff6b6b}
+#empty{margin:30px 24px;text-align:center;color:rgba(255,255,255,.65);font-size:15px;line-height:1.4}
+#hint{display:none;margin:6px 10px 0;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.12);font-size:13px;line-height:1.3;color:rgba(255,255,255,.85)}
+#hint b{float:right;padding:0 4px;font-size:15px}
+form{margin:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:rgba(20,28,48,.55);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);display:flex;gap:8px;align-items:flex-end;border-top:1px solid rgba(255,255,255,.08)}
+textarea{flex:1;resize:none;max-height:120px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;border-radius:20px;padding:9px 14px;font-size:16.5px;line-height:1.25;font-family:inherit;outline:none}
+textarea::placeholder{color:rgba(255,255,255,.4)}
+#s{width:36px;height:36px;border-radius:50%;border:0;background:#0a84ff;color:#fff;font-size:18px;flex:none;opacity:.35}
+#s.on{opacity:1}
+#sheet{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(5,8,16,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:9}
+#box{background:rgba(30,40,66,.94);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;width:86%;max-width:340px;text-align:left;font-size:15px}
+#box h2{margin:0 0 6px;font-size:18px;text-align:center}
+#box label{display:block;font-size:12px;color:rgba(255,255,255,.6);margin:12px 0 4px}
+#box input{width:100%;font-size:17px;padding:11px 14px;border-radius:14px;border:0;background:rgba(255,255,255,.12);color:#fff;outline:none}
+#ok{display:block;background:#0a84ff;border-radius:14px;padding:12px;font-size:16px;font-weight:600;text-align:center;margin-top:16px}
+</style></head><body>
+<header><div class=av>&#x1F4FA;</div><h1 id=ttl>TV</h1><div class=st id=st></div><button id=edit type=button aria-label=Edit>&#x270E;</button></header>
+<div id=hint><b id=hx>&times;</b>To keep this chat on your phone: tap <span id=sh>Share</span>, then <u>Add to Home Screen</u>. Keep the link private: anyone with it can read the chat.</div>
+<div id=msgs><div id=empty></div></div>
+<form id=f><textarea id=t rows=1 placeholder="Message"></textarea><button id=s type=submit>&#8593;</button></form>
+<div id=sheet><div id=box><h2 id=sh2>Who are you?</h2><label>Your name</label><input id=n maxlength=20 placeholder="Your name" autocomplete=off><div id=tvw><label>Name of the TV</label><input id=tn maxlength=24 placeholder="Mom's TV" autocomplete=off></div><b id=ok>Done</b></div></div>
+<script>
+(function(){
+'use strict';
+var NTFY='https://ntfy.sh/';
+function $(i){return document.getElementById(i)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
+var enc=new TextEncoder(),dec=new TextDecoder(),subtle=window.crypto&&window.crypto.subtle;
+function b64u(buf){var s='',b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),b=new Uint8Array(r.length);for(var i=0;i<r.length;i++)b[i]=r.charCodeAt(i);return b}
+function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
+function two(n){return n<10?'0'+n:''+n}
+function stamp(sec){var d=new Date(sec*1000),h=d.getHours();return(h%12||12)+':'+two(d.getMinutes())+' '+(h<12?'AM':'PM')}
+function dayName(sec){var d=new Date(sec*1000),n=new Date();if(d.toDateString()===n.toDateString())return'Today';var y=new Date(n.getTime()-864e5);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}
+function rid(){var a=crypto.getRandomValues(new Uint8Array(9));return b64u(a)}
+
+/* ---- the secret key lives only in the link (after the #) and on this phone; it is never sent anywhere ---- */
+var P={};location.hash.replace(/^#/,'').split('&').forEach(function(p){var i=p.indexOf('=');if(i>0){try{P[p.slice(0,i)]=decodeURIComponent(p.slice(i+1))}catch(e){}}});
+var KEY=(P.k||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+if(KEY.length>=20){ls('xk',KEY);if(P.n&&!ls('xtv_set'))ls('xtv',P.n)}else KEY=ls('xk')||'';
+var TVNAME=ls('xtv')||'TV',me=ls('xn')||'',DEV=ls('xd');if(!DEV){DEV=rid();ls('xd',DEV)}
+var aes=null,TOPIC='',H={},tvSeen=0,checkUntil=0,lastPing=0,es=null,lastId='',errs=0,box=$('msgs'),t=$('t'),s=$('s'),firstLoad=true;
+function title(){$('ttl').textContent=TVNAME;document.title=TVNAME}
+
+function say(html){var e=$('empty');if(e){e.textContent=html}}
+
+async function init(){
+ var kb=await subtle.digest('SHA-256',enc.encode('enc:'+KEY));
+ aes=await subtle.importKey('raw',kb,'AES-GCM',false,['encrypt','decrypt']);
+ TOPIC='xv1-'+hex(await subtle.digest('SHA-256',enc.encode('topic:'+KEY))).slice(0,40);
+}
+async function seal(o){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await subtle.encrypt({name:'AES-GCM',iv:iv},aes,enc.encode(JSON.stringify(o)));var all=new Uint8Array(12+ct.byteLength);all.set(iv,0);all.set(new Uint8Array(ct),12);return b64u(all)}
+async function unseal(str){try{var b=unb64u(String(str).trim());var pt=await subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},aes,b.slice(12));return JSON.parse(dec.decode(pt))}catch(e){return null}}
+
+/* ---- saved history on this phone (the relay only keeps 12 hours) ---- */
+function load(){try{var a=JSON.parse(ls('xh'+TOPIC)||'[]');a.forEach(function(m){H[m.id]=m})}catch(e){}tvSeen=+ls('xseen'+TOPIC)||0}
+function save(){var a=Object.keys(H).map(function(k){return H[k]}).sort(function(x,y){return x.ts-y.ts}).slice(-300);ls('xh'+TOPIC,JSON.stringify(a))}
+
+function online(){return tvSeen&&Date.now()/1000-tvSeen<200}
+function paintStatus(){
+ var el=$('st'),on=online(),now=Date.now();
+ if(!KEY||!aes){el.textContent='';return}
+ if(on){el.innerHTML='<span class="dot on"></span>Online'}
+ else if(now<checkUntil){el.innerHTML='<span class="dot wait"></span>Checking\u2026'}
+ else{el.innerHTML='<span class="dot"></span>Offline'+(tvSeen?' \u00B7 last seen '+(dayName(tvSeen)==='Today'?'':dayName(tvSeen)+' ')+stamp(tvSeen):'')}
+}
+
+function rcText(m){
+ if(m.st===-1)return['Not sent. Tap the message to try again',1];
+ if(m.st===0)return['Sending\u2026',0];
+ if(m.st===1)return[online()?'Sent':'Waiting for the TV',0];
+ if(m.st===2)return['Delivered',0];
+ if(m.st===3)return['Read',0];
+ return['',0];
+}
+function render(){
+ var list=Object.keys(H).map(function(k){return H[k]}).sort(function(a,b){return a.ts-b.ts});
+ var near=box.scrollHeight-box.scrollTop-box.clientHeight<90,mine=null;
+ for(var i=list.length-1;i>=0;i--)if(list[i].d===DEV){mine=list[i];break}
+ box.textContent='';
+ if(!list.length){var e=document.createElement('div');e.id='empty';e.textContent='Say hello. Your message is scrambled on your phone and only your TV can read it.';box.appendChild(e);return}
+ var lastDay='',prev='';
+ list.forEach(function(m){
+  var dn=dayName(m.ts);if(dn!==lastDay){lastDay=dn;var dd=document.createElement('div');dd.className='day';dd.textContent=dn;box.appendChild(dd);prev=''}
+  var isMe=m.d===DEV,fromTv=m.f==='tv';
+  var row=document.createElement('div');row.className='row '+(isMe?'me':'them')+(fromTv?' tv':'');
+  var who=fromTv?TVNAME:(m.n||'Someone');
+  if(!isMe&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
+  prev=isMe?'':who;
+  var b=document.createElement('div');b.className='b'+(m.st===-1?' fail':'');b.textContent=m.x;
+  if(m.st===-1){b.onclick=function(){m.st=0;render();post(m)}}
+  row.appendChild(b);
+  var tm=document.createElement('div');tm.className='time';tm.textContent=stamp(m.ts);row.appendChild(tm);
+  if(isMe&&(m===mine||m.st===-1)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];row.appendChild(rc)}}
+  box.appendChild(row);
+ });
+ if(near||firstLoad)box.scrollTop=box.scrollHeight;
+}
+
+function got(o,ntime){
+ if(!o||!o.t)return;
+ if(o.f==='tv'){if(ntime>tvSeen){tvSeen=ntime;ls('xseen'+TOPIC,String(tvSeen))}}
+ if(o.t==='m'&&o.id&&typeof o.x==='string'){
+  var old=H[o.id];
+  if(old){if(old.st<1&&old.st!==-1)old.st=1;if(old.st===-1)old.st=1}
+  else H[o.id]={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:o.x.slice(0,2000),ts:+o.ts||ntime,st:o.d===DEV?1:0};
+ }else if((o.t==='d'||o.t==='r')&&o.ref){
+  var m=H[o.ref],v=o.t==='r'?3:2;
+  if(m&&m.d===DEV&&m.st<v)m.st=v;
+ }
+ save();render();paintStatus();
+}
+
+async function post(o){
+ try{
+  var body=await seal({t:'m',id:o.id,f:'p',d:o.d,n:o.n,x:o.x,ts:o.ts});
+  var r=await fetch(NTFY+TOPIC,{method:'POST',body:body});
+  if(!r.ok)throw new Error('status '+r.status);
+  if(H[o.id]&&H[o.id].st<1)H[o.id].st=1;
+  if(!online())ping(true);
+ }catch(e){if(H[o.id])H[o.id].st=-1}
+ save();render();
+}
+function send(text){
+ var o={t:'m',id:rid(),f:'p',d:DEV,n:me,x:text,ts:Math.floor(Date.now()/1000)};
+ H[o.id]={id:o.id,f:'p',d:DEV,n:me,x:text,ts:o.ts,st:0};
+ render();box.scrollTop=box.scrollHeight;post(H[o.id]).catch(function(){});
+}
+function ping(force){
+ var now=Date.now();if(!force&&now-lastPing<30000)return;lastPing=now;
+ checkUntil=now+9000;paintStatus();setTimeout(paintStatus,9200);
+ seal({t:'p',id:rid(),f:'p',d:DEV,ts:Math.floor(now/1000)}).then(function(b){return fetch(NTFY+TOPIC,{method:'POST',body:b})}).catch(function(){});
+}
+
+function connect(){
+ if(es){try{es.close()}catch(e){}es=null}
+ var since=lastId||'12h';
+ try{es=new EventSource(NTFY+TOPIC+'/sse?since='+encodeURIComponent(since))}catch(e){setTimeout(connect,4000);return}
+ es.onopen=function(){errs=0;firstLoad=false;setTimeout(function(){firstLoad=false},800)};
+ es.onmessage=function(e){var o;try{o=JSON.parse(e.data)}catch(x){return}
+  if(o.event!=='message'||!o.message)return;lastId=o.id;
+  unseal(o.message).then(function(p){got(p,o.time)})};
+ es.onerror=function(){try{es.close()}catch(x){}es=null;errs++;if(errs>3)lastId='';setTimeout(connect,Math.min(15000,3000*errs))};
+}
+
+/* ---- screens ---- */
+function sheet(first){
+ $('sh2').textContent=first?'Who are you?':'Names';
+ $('n').value=me;$('tn').value=TVNAME;$('tvw').style.display=first?'none':'block';
+ $('sheet').style.display='flex';setTimeout(function(){$(first||!me?'n':'tn').focus()},200);
+}
+$('ok').onclick=function(){
+ var v=$('n').value.replace(/[\n]/g,'').trim();if(!v)return;
+ me=v;ls('xn',me);
+ var tn=$('tn').value.trim();if($('tvw').style.display!=='none'&&tn){TVNAME=tn;ls('xtv',tn);ls('xtv_set','1')}
+ $('sheet').style.display='none';title();render();begin();
+};
+$('edit').onclick=function(){sheet(false)};
+t.oninput=function(){t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px';s.className=t.value.trim()?'on':''};
+$('f').onsubmit=function(e){e.preventDefault();var v=t.value.trim();if(!v)return;if(!me){sheet(true);return}
+ t.value='';t.oninput();send(v);t.focus()};
+$('hx').onclick=function(){$('hint').style.display='none';ls('xhint','1')};
+var standalone=window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+if(!standalone&&!ls('xhint')){$('hint').style.display='block';if(!/iPhone|iPad/.test(navigator.userAgent))$('sh').textContent='the browser menu'}
+
+var started=false;
+function begin(){
+ if(started||!me||!aes)return;started=true;
+ load();render();paintStatus();ping(true);connect();
+ setInterval(paintStatus,5000);
+ setInterval(function(){if(!document.hidden)ping(false)},90000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden){if(!es)connect();ping(false)}});
+ window.addEventListener('online',function(){connect();Object.keys(H).forEach(function(k){if(H[k].st===-1&&H[k].d===DEV){H[k].st=0;post(H[k])}})});
+}
+title();
+(async function(){
+ if(!subtle){$('empty').textContent='This page needs a secure (https) address to scramble messages.';return}
+ if(!KEY){$('empty').textContent='Scan the QR code on your TV (Notes, then Set up my phone) to open your chat.';return}
+ try{await init()}catch(e){$('empty').textContent='Could not start. Open the link from the TV again.';return}
+ if(!me)sheet(true);else begin();
+})();
+})();
+</script></body></html>
