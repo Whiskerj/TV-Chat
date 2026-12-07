@@ -46,6 +46,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);o
 .b.un{background:transparent!important;border:1px dashed var(--line);color:var(--sub);font-style:italic}
 .rx{font-size:13px;margin-top:-6px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:1px 6px;align-self:flex-end}.them .rx{align-self:flex-start}
 .rxr{display:flex;justify-content:space-around;margin:4px 0 10px}.rxr b{font-size:28px;padding:6px 8px;border-radius:12px}.rxr b.on{background:var(--fld)}
+.ed{display:none;flex:none;background:var(--card);border-top:1px solid var(--line);padding:7px 14px;font-size:13px;color:var(--sub)}.ed b{color:var(--acc);float:right}
 .rc{font-size:11px;color:var(--sub);margin:3px 8px 0}.rc.bad{color:var(--bad);font-weight:600}
 .tm{font-size:11px;color:var(--sub);margin:3px 8px 0}
 #bar{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}
@@ -93,6 +94,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
     <button class="btn sec" id="clip" type="button">Paste from clipboard</button>
     <button class="btn" id="usel">Open</button>
   </div>
+  <div class="ed" id="ed">Editing message<b id="edx">Cancel</b></div>
   <form id="f"><div id="bar"><textarea id="t" rows="1" placeholder="Message" enterkeyhint="send"></textarea><button id="s" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></form>
 
   <div class="ov" id="sheet"><div class="sheet" id="sheetBox">
@@ -125,6 +127,10 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
       <div class="it"><span>Recently Deleted</span><span id="binN" style="color:var(--sub)"></span></div>
     </div>
     <div id="binBox" style="display:none"><button class="btn sec" id="recov" type="button">Recover all</button><button class="btn bad" id="binDel" type="button">Delete all now</button></div>
+    <div class="lab">Notifications</div>
+    <div class="grp" style="padding:10px 14px"><div class="small" style="margin:0 0 8px">To get a notification when the app is closed: install the free <b>ntfy</b> app from the App Store, then tap the button below. The notification only says "New message", never the text.</div>
+      <button class="btn sec" id="ntf" type="button" style="margin:0 0 8px">Get notifications (opens the ntfy app)</button>
+      <button class="btn sec" id="ntc" type="button" style="margin:0">Copy the notification name</button></div>
     <div class="lab">Your private link</div>
     <div class="grp" style="padding:10px 14px"><button class="btn sec" id="copy" type="button" style="margin:0">Copy my private link</button>
       <div class="small" style="margin-bottom:0">Keep it somewhere safe. If you ever lose this app or get a new phone, open this link (or scan the TV's QR code again) and your chat is back. Anyone who has it can read the chat.</div></div>
@@ -157,7 +163,7 @@ var KEY=keyFrom(P.k);
 if(KEY.length>=20){ls('xk',KEY);if(P.n&&!ls('xtv_set'))ls('xtv',P.n)}else KEY=ls('xk')||'';
 var TVNAME=ls('xtv')||'TV',me=ls('xn')||'',EMO=ls('xe')||'',PH=ls('xph')||'',DEV=ls('xd');if(!DEV){DEV=rid();ls('xd',DEV)}
 var S={rr:ls('xrr')!=='0',keep:+ls('xkeep')||365,bg:+ls('xbg')||0,theme:ls('xtheme')||'auto',icon:ls('xicon')||'glass'};
-var aes=null,TOPIC='',H={},tvSeen=0,tvAck=0,checkUntil=0,lastPing=0,es=null,lastId='',lastData=0,errs=0,started=false,firstLoad=true,reason='';
+var NTOPIC='',aes=null,TOPIC='',H={},tvSeen=0,tvAck=0,checkUntil=0,lastPing=0,es=null,lastId='',lastData=0,errs=0,started=false,firstLoad=true,reason='';
 var box=$('msgs'),t=$('t'),sb=$('s');
 
 /* keep the key in the address even if the page was opened without it: "Add to Home Screen" then saves a link that always works */
@@ -190,6 +196,7 @@ async function init(){
  var kb=await subtle.digest('SHA-256',enc.encode('enc:'+KEY));
  aes=await subtle.importKey('raw',kb,'AES-GCM',false,['encrypt','decrypt']);
  TOPIC='xv1-'+hex(await subtle.digest('SHA-256',enc.encode('topic:'+KEY))).slice(0,40);
+ NTOPIC='xn-'+hex(await subtle.digest('SHA-256',enc.encode('notify:'+KEY))).slice(0,40);
 }
 async function seal(o){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await subtle.encrypt({name:'AES-GCM',iv:iv},aes,enc.encode(JSON.stringify(o)));var all=new Uint8Array(12+ct.byteLength);all.set(iv,0);all.set(new Uint8Array(ct),12);return b64u(all)}
 async function unseal(str){try{var b=unb64u(String(str).trim());var pt=await subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},aes,b.slice(12));return JSON.parse(dec.decode(pt))}catch(e){return null}}
@@ -239,7 +246,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else b.textContent=m.x;wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else b.textContent=m.x+(m.ed?'  (edited)':'');wire(b,m);
   row.appendChild(b);
   var rxe=isMe?m.rx:m.my;if(rxe&&!m.un){var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
@@ -258,6 +265,10 @@ function wire(b,m){
   if(m.un)return;if(m.st===-1&&m.d===DEV){resend(m);return}
   var n=Date.now();if(n-last<350&&m.f==='tv'&&!m.un){heart(m);return}last=n;m.show=!m.show;render()});
 }
+var editing=null;
+function startEdit(m){editing=m;$('ed').style.display='block';t.value=m.x;t.oninput();t.focus()}
+function stopEdit(){editing=null;$('ed').style.display='none';t.value='';t.oninput()}
+$('edx').onclick=stopEdit;
 function react(m,e){m.my=(m.my===e?'':e);fire(env('x',{ref:m.id,e:m.my}));save();render()}
 function heart(m){react(m,'\u2764\uFE0F')}
 function unsend(m){m.un=1;m.x='';fire(env('u',{ref:m.id}));save();render()}
@@ -269,6 +280,7 @@ function actions(m){
  if(m.f==='tv'){var rr=document.createElement('div');rr.className='rxr';['\u2764\uFE0F','\uD83D\uDC4D','\uD83D\uDC4E','\uD83D\uDE02','\u203C\uFE0F','\u2753'].forEach(function(e){var x=document.createElement('b');x.textContent=e;if(m.my===e)x.className='on';x.onclick=function(){$('act').style.display='none';react(m,e)};rr.appendChild(x)});ab.appendChild(rr);
   var oi=document.createElement('input');oi.className='fld';oi.placeholder='Any other emoji: tap here, pick one';oi.autocomplete='off';oi.oninput=function(){var e=emoOf(oi.value);if(e){$('act').style.display='none';react(m,e)}else oi.value=''};ab.appendChild(oi)}
  if(m.d===DEV&&m.st===-1)btn('Resend',0,function(){resend(m)});
+ if(m.d===DEV&&m.st>=1)btn('Edit',0,function(){startEdit(m)});
  if(m.d===DEV&&m.st>=1)btn('Unsend',1,function(){unsend(m)});
  btn('Delete (only on my phone)',1,function(){delId([m.id]);toBin([m]);delete H[m.id];save();render();$('binN').textContent=BIN().length});
  $('act').style.display='flex';
@@ -286,6 +298,7 @@ function got(o,ntime){
   else{H[o.id]={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:o.x.slice(0,2000),ts:+o.ts||ntime,st:o.d===DEV?1:0};
    if(o.f==='tv'){fire(env('d',{ref:o.id}));if(!document.hidden&&S.rr)fire(env('r',{ref:o.id}));else if(document.hidden)H[o.id].unr=1}}
  }else if(o.t==='x'&&o.f==='tv'&&o.ref){var hm=H[o.ref];if(hm&&hm.d===DEV)hm.rx=rxOf(o.e)}
+ else if(o.t==='e'&&o.f==='tv'&&o.ref&&typeof o.x==='string'){var em2=H[o.ref];if(em2&&em2.d!==DEV&&!em2.un){em2.x=o.x.slice(0,2000);em2.ed=1}}
  else if(o.t==='u'&&o.f==='tv'&&o.ref){var um=H[o.ref];if(um&&um.d!==DEV){um.un=1;um.x=''}}
  else if((o.t==='d'||o.t==='r')&&o.ref){var m=H[o.ref],v=o.t==='r'?3:2;if(m&&m.d===DEV&&m.st<v){m.st=v;if(v>=2&&!m.t2)m.t2=o.ts||ntime;if(v===3)m.t3=o.ts||ntime}}
  save();render();paintStatus();
@@ -327,7 +340,8 @@ function connect(){
   unseal(o.message).then(function(p){got(p,o.time)})};
  es.onerror=function(){try{es.close()}catch(x){}es=null;errs++;setTimeout(connect,Math.min(15000,1500*errs))};
 }
-function wake(){if(!started)return;if(!es||Date.now()-lastData>80000)connect();ping(false);
+function beat(){if(me)fire({t:'h',id:rid(),f:'p',d:DEV,n:me,ts:nowSec()})}
+function wake(){if(!started)return;beat();if(!es||Date.now()-lastData>80000)connect();ping(false);
  Object.keys(H).forEach(function(k){if(H[k].unr){H[k].unr=0;if(S.rr)fire(env('r',{ref:k}))}});save();fit()}
 
 /* ---- settings ---- */
@@ -365,6 +379,8 @@ $('keep').onchange=function(){S.keep=+this.value;ls('xkeep',String(S.keep));prun
 $('binN').parentNode.onclick=function(){var n=BIN().length;$('binBox').style.display=$('binBox').style.display==='none'&&n?'block':'none'};
 $('recov').onclick=function(){BIN().forEach(function(x){if(!H[x.m.id]){H[x.m.id]=x.m;var a=DEL().filter(function(i){return i!==x.m.id});ls('xdel'+TOPIC,JSON.stringify(a))}});ls('xbin'+TOPIC,'[]');save();render();paintSheet();$('binBox').style.display='none'};
 $('binDel').onclick=function(){ls('xbin'+TOPIC,'[]');paintSheet();$('binBox').style.display='none'};
+$('ntf').onclick=function(){if(!NTOPIC)return;var h=NTFY.replace(/^https?:\/\//,'').replace(/\/$/,'');location.href='ntfy://'+h+'/'+NTOPIC};
+$('ntc').onclick=function(){var b=this;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(NTOPIC).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy the notification name'},1800)},function(){prompt('Copy this name',NTOPIC)})}else{try{prompt('Copy this name',NTOPIC)}catch(e){}}};
 $('copy').onclick=function(){var l=linkNow(),b=this;function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy my private link'},1800)}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(l).then(done,function(){prompt('Copy this link',l)})}else{try{prompt('Copy this link',l)}catch(e){}}};
 $('clr').onclick=function(){if($('clr').getAttribute('data-s')!=='1'){$('clr').setAttribute('data-s','1');$('clr').textContent='Tap again to clear';return}
@@ -381,6 +397,7 @@ var TV_EMO='\uD83D\uDCFA';
 
 t.oninput=function(){t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px';sb.className=t.value.trim()?'on':''};
 $('f').onsubmit=function(e){e.preventDefault();var v=t.value.trim();if(!v)return;if(!me){sheet(true);return}
+ if(editing){var em=editing;em.x=v.slice(0,2000);em.ed=1;fire(env('e',{ref:em.id,x:em.x}));save();stopEdit();render();return}
  t.value='';t.oninput();send(v);t.focus()};
 t.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();$('f').onsubmit(e)}};
 $('hx').onclick=function(){$('hint').style.display='none';ls('xhint','1')};
@@ -391,8 +408,9 @@ function begin(){
  if(started||!me||!aes)return;started=true;
  load();render();paintStatus();ping(true);profile();connect();
  setInterval(paintStatus,5000);
+ setInterval(function(){if(!document.hidden)beat()},240000);
  setInterval(function(){if(!document.hidden&&(!es||Date.now()-lastData>80000))connect()},20000);
- document.addEventListener('visibilitychange',function(){if(!document.hidden)wake()});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)wake();else if(me)fire({t:'o',id:rid(),f:'p',d:DEV,n:me,ts:nowSec()})});
  window.addEventListener('pageshow',wake);window.addEventListener('focus',wake);
  window.addEventListener('online',function(){connect();Object.keys(H).forEach(function(k){if(H[k].st===-1&&H[k].d===DEV){H[k].st=0;post(H[k])}})});
 }
