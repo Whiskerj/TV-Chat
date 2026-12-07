@@ -90,6 +90,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
     <p>Scan the QR code on your TV (Messages &rarr; New contact) with your phone camera. This code never expires, so you can scan it again any time, even after a new phone.</p>
     <p>Already have your link? Paste it here:</p>
     <input class="fld" id="paste" placeholder="Paste your private link" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn sec" id="clip" type="button">Paste from clipboard</button>
     <button class="btn" id="usel">Open</button>
   </div>
   <form id="f"><div id="bar"><textarea id="t" rows="1" placeholder="Message" enterkeyhint="send"></textarea><button id="s" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></form>
@@ -172,7 +173,7 @@ function applyLook(){
  $('tc').setAttribute('content',m==='light'?'#f6f7fa':'#101a2c');
  box.className='bg'+S.bg;box.id='msgs';
  try{var mf={name:'TV Chat',short_name:'TV Chat',start_url:KEY?linkNow():location.href,scope:location.origin+location.pathname,display:'standalone',background_color:m==='light'?'#ffffff':'#0b1220',theme_color:m==='light'?'#f6f7fa':'#101a2c',icons:[{src:new URL(ic,location.href).href,sizes:'180x180',type:'image/png'},{src:new URL(ic5,location.href).href,sizes:'512x512',type:'image/png',purpose:'any'}]};
-  $('mf').setAttribute('href','data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(mf)))}catch(e){}
+  if(window.__mfu)URL.revokeObjectURL(window.__mfu);window.__mfu=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));$('mf').setAttribute('href',window.__mfu)}catch(e){}
 }
 if(window.matchMedia){try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyLook)}catch(e){}}
 
@@ -396,6 +397,7 @@ function begin(){
  window.addEventListener('online',function(){connect();Object.keys(H).forEach(function(k){if(H[k].st===-1&&H[k].d===DEV){H[k].st=0;post(H[k])}})});
 }
 function showHub(){$('hub').style.display='block';$('msgs').style.display='none';$('f').style.display='none';$('gear').style.display='none'}
+$('clip').onclick=function(){try{navigator.clipboard.readText().then(function(x){$('paste').value=x;$('usel').click()})}catch(e){}};
 $('usel').onclick=function(){var s=$('paste').value,i=s.indexOf('k='),k=keyFrom(i>=0?s.slice(i+2).split('&')[0]:s);
  if(k.length>=20){ls('xk',k);var m=s.match(/[#&]n=([^&]*)/);if(m){try{ls('xtv',decodeURIComponent(m[1]))}catch(e){}}location.hash='#k='+k;location.reload()}else $('paste').value=''};
 applyLook();title();
