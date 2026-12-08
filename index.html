@@ -47,6 +47,10 @@ html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);o
 .rx{font-size:13px;margin-top:-6px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:1px 6px;align-self:flex-end}.them .rx{align-self:flex-start}
 .rxr{display:flex;justify-content:space-around;margin:4px 0 10px}.rxr b{font-size:28px;padding:6px 8px;border-radius:12px}.rxr b.on{background:var(--fld)}
 .ed{display:none;flex:none;background:var(--card);border-top:1px solid var(--line);padding:7px 14px;font-size:13px;color:var(--sub)}.ed b{color:var(--acc);float:right}
+.b{font-size:var(--fs,17px)}
+.q{font-size:13px;opacity:.8;border-left:3px solid currentColor;padding:1px 0 1px 8px;margin:0 0 5px;white-space:pre-wrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sb{display:none;flex:none;background:var(--bar);border-bottom:1px solid var(--line);padding:6px 12px}#sb input{width:100%;border:1px solid var(--line);background:var(--in);color:var(--tx);border-radius:12px;padding:8px 12px;font:inherit;font-size:16px;outline:none}
+#srch{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 17px);width:38px;height:38px;border-radius:50%;border:0;background:var(--fld);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}#srch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .rc{font-size:11px;color:var(--sub);margin:3px 8px 0}.rc.bad{color:var(--bad);font-weight:600}
 .tm{font-size:11px;color:var(--sub);margin:3px 8px 0}
 #bar{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}
@@ -81,10 +85,11 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 <body>
 <div id="app">
   <div id="top">
-    <div id="who"><div id="av">&#128250;</div><div id="ttl">TV</div><div id="st"></div></div>
+    <button id="srch" type="button" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg></button><div id="who"><div id="av">&#128250;</div><div id="ttl">TV</div><div id="st"></div></div>
     <button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg></button>
   </div>
   <div id="hint">To keep this chat on your phone: tap <b id="sh">Share</b>, then <b>Add to Home Screen</b>. Keep the link private: anyone with it can read the chat.<button id="hx" aria-label="Close">&times;</button></div>
+  <div id="sb"><input id="sq" type="search" placeholder="Search this chat" autocomplete="off"></div>
   <div id="msgs"><div id="empty"></div></div>
   <div id="hub">
     <h2>Open your chat</h2>
@@ -95,6 +100,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
     <button class="btn" id="usel">Open</button>
   </div>
   <div class="ed" id="ed">Editing message<b id="edx">Cancel</b></div>
+  <div class="ed" id="rpb"><span id="rpt"></span><b id="rpx">Cancel</b></div>
   <form id="f"><div id="bar"><textarea id="t" rows="1" placeholder="Message" enterkeyhint="send"></textarea><button id="s" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></form>
 
   <div class="ov" id="sheet"><div class="sheet" id="sheetBox">
@@ -115,6 +121,8 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
     <div class="grp" style="padding:10px 14px">
       <div class="small" style="margin:0">Appearance</div>
       <div class="seg" id="seg"><b data-v="auto">Auto</b><b data-v="light">Light</b><b data-v="dark">Dark</b></div>
+      <div class="small" style="margin:10px 0 0">Text size</div>
+      <div class="seg" id="szs"><b data-v="0">Normal</b><b data-v="1">Large</b><b data-v="2">Extra large</b></div>
       <div class="small" style="margin:0">Chat background</div>
       <div class="seg" id="bgs"><b data-v="0">None</b><b data-v="1">Blue</b><b data-v="2">Green</b><b data-v="3">Purple</b><b data-v="4">Sunset</b></div>
       <div class="small" style="margin:0">App icon (pick it first, then Add to Home Screen)</div>
@@ -135,6 +143,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
     <div class="grp" style="padding:10px 14px"><button class="btn sec" id="copy" type="button" style="margin:0">Copy my private link</button>
       <div class="small" style="margin-bottom:0">Keep it somewhere safe. If you ever lose this app or get a new phone, open this link (or scan the TV's QR code again) and your chat is back. Anyone who has it can read the chat.</div></div>
     <button class="btn" id="ok" type="button">Done</button>
+    <button class="btn bad" id="lvb" type="button">Leave this chat</button>
     <button class="btn bad" id="clr" type="button">Clear this chat on my phone</button>
   </div></div>
   <div class="ov" id="act"><div class="sheet"><h2 id="ah"></h2><div id="ab"></div><b class="act" id="ac" style="color:var(--acc)">Close</b></div></div>
@@ -217,6 +226,8 @@ function online(){var n=nowSec();return(tvAck&&n-tvAck<240)||(tvSeen&&n-tvSeen<1
 function paintStatus(){
  var el=$('st'),now=Date.now();
  if(!KEY||!aes){el.textContent='';return}
+ var tp=Object.keys(typers).map(function(k){return typers[k]}).filter(function(x){return x.u>now});
+ if(tp.length){el.textContent=(tp.length>1?'Several people are':tp[0].n+' is')+' typing\u2026';return}
  if(online())el.innerHTML='<span class="dot on"></span>Online';
  else if(now<checkUntil)el.innerHTML='<span class="dot wait"></span>Checking\u2026';
  else el.innerHTML='<span class="dot"></span>Offline'+(tvSeen?' \u00B7 last seen '+(dayName(tvSeen)==='Today'?'':dayName(tvSeen)+' ')+stamp(tvSeen):'');
@@ -232,8 +243,18 @@ function rcText(m){
  if(m.st===3)return['Read '+stamp(m.t3||m.t2||m.ts),0];
  return['',0];
 }
+var replying=null,typers={},lastTyped=0,srchQ='';
+function quoteOf(m){return m&&m.rq?m.rq:''}
+function fillText(b,s){
+ var re=/(https?:\/\/[^\s]+|@[A-Za-z0-9_]{2,20})/g,last=0,mm;s=String(s);
+ while((mm=re.exec(s))){if(mm.index>last)b.appendChild(document.createTextNode(s.slice(last,mm.index)));
+  var w=mm[0];if(w.charAt(0)==='@'){var u=document.createElement('b');u.textContent=w;b.appendChild(u)}
+  else{var tail='';while(/[.,!?)]$/.test(w)){tail=w.slice(-1)+tail;w=w.slice(0,-1)}var a=document.createElement('a');a.href=w;a.target='_blank';a.rel='noopener noreferrer';a.style.color='inherit';a.style.textDecoration='underline';a.textContent=w;a.addEventListener('touchstart',function(e){e.stopPropagation()},{passive:true});b.appendChild(a);if(tail)b.appendChild(document.createTextNode(tail))}
+  last=mm.index+mm[0].length}
+ if(last<s.length)b.appendChild(document.createTextNode(s.slice(last)))}
 function render(){
  var list=Object.keys(H).map(function(k){return H[k]}).sort(function(a,b){return a.ts-b.ts});
+ if(srchQ){var qq=srchQ.toLowerCase();list=list.filter(function(m){return !m.un&&String(m.x||'').toLowerCase().indexOf(qq)>=0})}
  var near=box.scrollHeight-box.scrollTop-box.clientHeight<90,mine=null;
  for(var i=list.length-1;i>=0;i--)if(list[i].d===DEV){mine=list[i];break}
  box.textContent='';
@@ -246,7 +267,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else b.textContent=m.x+(m.ed?'  (edited)':'');wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
   row.appendChild(b);
   var rxe=isMe?m.rx:m.my;if(rxe&&!m.un){var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
@@ -266,6 +287,9 @@ function wire(b,m){
   var n=Date.now();if(n-last<350&&m.f==='tv'&&!m.un){heart(m);return}last=n;m.show=!m.show;render()});
 }
 var editing=null;
+function startReply(m){replying={id:m.id,q:String(m.x||'').slice(0,80)};$('rpt').textContent='Replying to: '+replying.q;$('rpb').style.display='block';t.focus()}
+function stopReply(){replying=null;$('rpb').style.display='none'}
+$('rpx').onclick=stopReply;
 function startEdit(m){editing=m;$('ed').style.display='block';t.value=m.x;t.oninput();t.focus()}
 function stopEdit(){editing=null;$('ed').style.display='none';t.value='';t.oninput()}
 $('edx').onclick=stopEdit;
@@ -279,6 +303,7 @@ function actions(m){
  if(m.un){btn('Delete (only on my phone)',1,function(){delId([m.id]);delete H[m.id];save();render()});$('act').style.display='flex';return}
  if(m.f==='tv'){var rr=document.createElement('div');rr.className='rxr';['\u2764\uFE0F','\uD83D\uDC4D','\uD83D\uDC4E','\uD83D\uDE02','\u203C\uFE0F','\u2753'].forEach(function(e){var x=document.createElement('b');x.textContent=e;if(m.my===e)x.className='on';x.onclick=function(){$('act').style.display='none';react(m,e)};rr.appendChild(x)});ab.appendChild(rr);
   var oi=document.createElement('input');oi.className='fld';oi.placeholder='Any other emoji: tap here, pick one';oi.autocomplete='off';oi.oninput=function(){var e=emoOf(oi.value);if(e){$('act').style.display='none';react(m,e)}else oi.value=''};ab.appendChild(oi)}
+ btn('Reply',0,function(){startReply(m)});
  if(m.d===DEV&&m.st===-1)btn('Resend',0,function(){resend(m)});
  if(m.d===DEV&&m.st>=1)btn('Edit',0,function(){startEdit(m)});
  if(m.d===DEV&&m.st>=1)btn('Unsend',1,function(){unsend(m)});
@@ -290,12 +315,13 @@ $('ac').onclick=function(){$('act').style.display='none'};
 function env(type,extra){var o={t:type,id:rid(),f:'p',d:DEV,n:me,ts:nowSec()};for(var k in extra)o[k]=extra[k];return o}
 function got(o,ntime){
  if(!o||!o.t)return;
- if(o.f==='tv'){var n=o.ts||ntime;if(n>tvSeen){tvSeen=n;ls('xseen'+TOPIC,String(tvSeen))}if(o.t==='a')tvAck=nowSec()}
+ if(o.f==='tv'){var n=o.ts||ntime;if(n>tvSeen){tvSeen=n;ls('xseen'+TOPIC,String(tvSeen))}if(o.t==='a')tvAck=nowSec();if(o.tn){var nn=String(o.tn).replace(/[\r\n]/g,' ').trim().slice(0,28);if(nn&&nn!==ls('xtvn')){ls('xtvn',nn);TVNAME=nn;ls('xtv',nn);title()}}}
+ if(o.t==='y'&&o.d&&o.d!==DEV&&nowSec()-(o.ts||ntime)<20){typers[o.d]={n:String(o.n||'Someone').slice(0,20),u:Date.now()+6000};paintStatus();setTimeout(paintStatus,6200);return}
  if(o.t==='m'&&o.id&&typeof o.x==='string'){
   if(gone(o.id))return;
   var old=H[o.id];
   if(old){if(old.st<1)old.st=1;if(old.d===DEV&&o.un)old.un=1}
-  else{H[o.id]={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:o.x.slice(0,2000),ts:+o.ts||ntime,st:o.d===DEV?1:0};
+  else{H[o.id]={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:o.x.slice(0,2000),ts:+o.ts||ntime,st:o.d===DEV?1:0,rp:String(o.rp||'').slice(0,40),rq:String(o.rq||'').slice(0,90)};delete typers[o.d||'tv'];
    if(o.f==='tv'){fire(env('d',{ref:o.id}));if(!document.hidden&&S.rr)fire(env('r',{ref:o.id}));else if(document.hidden)H[o.id].unr=1}}
  }else if(o.t==='x'&&o.f==='tv'&&o.ref){var hm=H[o.ref];if(hm&&hm.d===DEV)hm.rx=rxOf(o.e)}
  else if(o.t==='e'&&o.f==='tv'&&o.ref&&typeof o.x==='string'){var em2=H[o.ref];if(em2&&em2.d!==DEV&&!em2.un){em2.x=o.x.slice(0,2000);em2.ed=1}}
@@ -310,7 +336,7 @@ async function pushRaw(body){
  try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});return r.status}catch(e){return -1}finally{clearTimeout(to)}
 }
 async function post(m){
- var body=await seal({t:'m',id:m.id,f:'p',d:m.d,n:m.n,x:m.x,ts:m.ts}),code=-1;
+ var po={t:'m',id:m.id,f:'p',d:m.d,n:m.n,x:m.x,ts:m.ts};if(m.rp){po.rp=m.rp;po.rq=m.rq}var body=await seal(po),code=-1;
  for(var i=0;i<4;i++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?4000:700*(i+1))}
  if(code===200){if(m.st<1)m.st=1;reason='';if(!online())ping(true)}
  else{m.st=-1;reason=code===429?'The message relay is busy, wait a minute':(code===-1?'No connection':'The relay refused ('+code+')')}
@@ -318,7 +344,7 @@ async function post(m){
 }
 function resend(m){m.st=0;render();post(m)}
 function send(text){
- var o={id:rid(),f:'p',d:DEV,n:me,x:text,ts:nowSec(),st:0};H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();post(o)
+ var o={id:rid(),f:'p',d:DEV,n:me,x:text,ts:nowSec(),st:0};if(replying){o.rp=replying.id;o.rq=replying.q;stopReply()}H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();post(o)
 }
 async function fire(o){try{var b=await seal(o);var c=await pushRaw(b);if(c!==200){await sleep(1500);await pushRaw(b)}}catch(e){}}
 function profile(){if(me)fire(env('i',{e:EMO,ph:PH}))}
@@ -392,9 +418,21 @@ $('ok').onclick=function(){
  $('sheet').style.display='none';title();render();begin();profile();applyLook();
 };
 $('sheet').onclick=function(e){if(e.target===$('sheet')&&me)$('ok').click()};
+function applySize(){var v=+ls('xsize')||0;document.documentElement.style.setProperty('--fs',[17,20,24][v]+'px');Array.prototype.forEach.call($('szs').children,function(b){b.className=(+b.getAttribute('data-v'))===v?'on':''})}
+Array.prototype.forEach.call($('szs').children,function(b){b.onclick=function(){ls('xsize',b.getAttribute('data-v'));applySize()}});applySize();
+var LATER=function(){try{return JSON.parse(ls('xlater'+TOPIC)||'[]')}catch(e){return[]}};
+function runLater(){var q=LATER(),now=nowSec(),keep=[],due=[];q.forEach(function(x){(x.at<=now?due:keep).push(x)});if(due.length){ls('xlater'+TOPIC,JSON.stringify(keep));due.forEach(function(x){send(x.x)})}}
+setInterval(runLater,15000);
+(function(){var tm=null,done=false,sbtn=$('s');
+ sbtn.addEventListener('touchstart',function(){done=false;tm=setTimeout(function(){var v=t.value.trim();if(!v)return;done=true;var m=prompt('Send later: in how many minutes? (page must be open then)','30');var n=parseInt(m,10);if(n>0&&n<=1440){var q=LATER();q.push({at:nowSec()+n*60,x:v});ls('xlater'+TOPIC,JSON.stringify(q));t.value='';t.oninput();alert('Scheduled in '+n+' min. Keep this page open.')}},650)},{passive:true});
+ ['touchend','touchmove','touchcancel'].forEach(function(ev){sbtn.addEventListener(ev,function(e){clearTimeout(tm);if(done&&ev==='touchend')e.preventDefault()})})})();
+$('lvb').onclick=function(){var b=this;if(b.getAttribute('data-s')!=='1'){b.setAttribute('data-s','1');b.textContent='Tap again to leave this chat';return}b.textContent='Leaving\u2026';if(me)fire(env('lv',{}));setTimeout(function(){$('clr').setAttribute('data-s','1');$('clr').click()},1000)};
+$('srch').onclick=function(){var b=$('sb');var on=b.style.display!=='block';b.style.display=on?'block':'none';if(on)$('sq').focus();else{$('sq').value='';srchQ='';render()}};
+$('sq').oninput=function(){srchQ=$('sq').value.trim();render()};
 function title(){$('ttl').textContent=TVNAME;document.title=TVNAME;setAvatar($('av'),'',TV_EMO,'')}
 var TV_EMO='\uD83D\uDCFA';
 
+t.addEventListener('input',function(){if(me&&t.value.trim()&&Date.now()-lastTyped>3000){lastTyped=Date.now();fire(env('y',{}))}});
 t.oninput=function(){t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px';sb.className=t.value.trim()?'on':''};
 $('f').onsubmit=function(e){e.preventDefault();var v=t.value.trim();if(!v)return;if(!me){sheet(true);return}
  if(editing){var em=editing;em.x=v.slice(0,2000);em.ed=1;fire(env('e',{ref:em.id,x:em.x}));save();stopEdit();render();return}
