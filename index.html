@@ -204,14 +204,56 @@ t.addEventListener('focus',function(){$('bar').className='kb';setTimeout(functio
 t.addEventListener('blur',function(){$('bar').className='';setTimeout(function(){fit()},150)});
 document.addEventListener('touchmove',function(e){if(!e.target.closest('#msgs,.sheet'))e.preventDefault()},{passive:false});
 
+var FTOPIC='';
 async function init(){
  var kb=await subtle.digest('SHA-256',enc.encode('enc:'+KEY));
  aes=await subtle.importKey('raw',kb,'AES-GCM',false,['encrypt','decrypt']);
  TOPIC='xv1-'+hex(await subtle.digest('SHA-256',enc.encode('topic:'+KEY))).slice(0,40);
  NTOPIC='xn-'+hex(await subtle.digest('SHA-256',enc.encode('notify:'+KEY))).slice(0,40);
+ FTOPIC='xf-'+hex(await subtle.digest('SHA-256',enc.encode('file:'+KEY))).slice(0,40);
 }
 async function seal(o){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await subtle.encrypt({name:'AES-GCM',iv:iv},aes,enc.encode(JSON.stringify(o)));var all=new Uint8Array(12+ct.byteLength);all.set(iv,0);all.set(new Uint8Array(ct),12);return b64u(all)}
 async function unseal(str){try{var b=unb64u(String(str).trim());var pt=await subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},aes,b.slice(12));return JSON.parse(dec.decode(pt))}catch(e){return null}}
+
+
+/* ---- v292: photos and GIFs at full quality: scrambled file on the relay's file store, kept on this phone ---- */
+async function sealBytes(u8){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await subtle.encrypt({name:'AES-GCM',iv:iv},aes,u8);var all=new Uint8Array(12+ct.byteLength);all.set(iv,0);all.set(new Uint8Array(ct),12);return all}
+async function unsealBytes(buf){var b=new Uint8Array(buf);return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},aes,b.slice(12)))}
+var IDBP=null;function idb(){return IDBP||(IDBP=new Promise(function(ok,no){var r=indexedDB.open('tvchatfiles',1);r.onupgradeneeded=function(){r.result.createObjectStore('f')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}))}
+function idbPut(k,v){return idb().then(function(db){return new Promise(function(ok,no){var tx=db.transaction('f','readwrite');tx.objectStore('f').put(v,k);tx.oncomplete=ok;tx.onerror=no})})}
+function idbGet(k){return idb().then(function(db){return new Promise(function(ok,no){var q=db.transaction('f').objectStore('f').get(k);q.onsuccess=function(){ok(q.result)};q.onerror=no})})}
+var FU={};
+function showBig(src){var ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center';var i=document.createElement('img');i.src=src;i.style.cssText='max-width:100%;max-height:100%';ov.appendChild(i);ov.onclick=function(){document.body.removeChild(ov)};document.body.appendChild(ov)}
+function fileImg(m){var el=document.createElement('img');el.className='pimg';var k=TOPIC+':'+m.id;
+ var done=function(u){el.src=u;el.onclick=function(e){e.stopPropagation();showBig(u)}};
+ if(FU[k])done(FU[k]);else idbGet(k).then(function(b){if(b){FU[k]=URL.createObjectURL(b);done(FU[k])}else{el.alt='Photo no longer available';el.style.minHeight='40px'}}).catch(function(){});
+ return el}
+function loadImgFile(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){URL.revokeObjectURL(u);ok(im)};im.onerror=function(){URL.revokeObjectURL(u);no(new Error('open'))};im.src=u})}
+async function prepFile(f){
+ var isGif=/gif/i.test(f.type)||/\.gif$/i.test(f.name),blob=f;
+ try{if(!isGif){var im=await loadImgFile(f),s=Math.min(1,2560/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);blob=await new Promise(function(ok){cv.toBlob(ok,'image/jpeg',.9)});if(!blob)throw new Error('x')}}
+ catch(e){alert('Could not open that photo.');return}
+ if(blob.size>14000000){alert('That file is too big (14 MB is the most).');return}
+ var o={id:rid(),f:'p',d:DEV,n:me,x:isGif?'GIF':'\uD83D\uDCF7 Photo',fi:1,k:isGif?'gif':'jpg',ts:nowSec(),st:0};
+ try{await idbPut(TOPIC+':'+o.id,blob)}catch(e){alert('This browser cannot keep pictures.');return}
+ H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)}
+async function sendFile(m,blob){
+ var url=m.u;
+ try{if(!url){var enc2=await sealBytes(new Uint8Array(await blob.arrayBuffer()));
+   var r=await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});
+   if(!r.ok)throw new Error('upload '+r.status);var j=await r.json();url=j&&j.attachment&&j.attachment.url;if(!url)throw new Error('no link');m.u=url}}
+ catch(e){m.st=-1;reason='The picture could not be uploaded';save();render();return}
+ var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:url,k:m.k,x:m.x}),code=-1;
+ for(var i=0;i<4;i++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?4000:700*(i+1))}
+ if(code===200){if(m.st<1)m.st=1;reason=''}else{m.st=-1;reason=code===429?'The message relay is busy, wait a minute':(code===-1?'No connection':'The relay refused ('+code+')')}
+ save();render()}
+async function recvFile(o,ntime){
+ var gif=o.k==='gif',m={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:gif?'GIF':'\uD83D\uDCF7 Photo',fi:1,k:gif?'gif':'jpg',ts:+o.ts||ntime,st:o.d===DEV?1:0};
+ H[o.id]=m;
+ try{if(!/^https:\/\/ntfy\.sh\/file\/[A-Za-z0-9._-]+$/.test(String(o.u)))throw new Error('link');var r=await fetch(o.u);if(!r.ok)throw new Error('gone');var plain=await unsealBytes(await r.arrayBuffer());await idbPut(TOPIC+':'+o.id,new Blob([plain],{type:gif?'image/gif':'image/jpeg'}))}
+ catch(e){m.gone=1;m.x='\uD83D\uDCF7 Photo (could not load, it was sent more than 3 hours ago)';m.fi=0}
+ if(o.f==='tv'){fire(env('d',{ref:o.id}));if(!document.hidden&&S.rr)fire(env('r',{ref:o.id}));else if(document.hidden)m.unr=1}
+ save();render()}
 
 /* ---- history on this phone (the relay only keeps 12 hours) ---- */
 function load(){try{JSON.parse(ls('xh'+TOPIC)||'[]').forEach(function(m){H[m.id]=m})}catch(e){}tvSeen=+ls('xseen'+TOPIC)||0;prune()}
@@ -270,7 +312,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
   row.appendChild(b);
   var rxe=isMe?m.rx:m.my;if(rxe&&!m.un){var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
@@ -320,6 +362,7 @@ function got(o,ntime){
  if(!o||!o.t)return;
  if(o.f==='tv'){var n=o.ts||ntime;if(n>tvSeen){tvSeen=n;ls('xseen'+TOPIC,String(tvSeen))}if(o.t==='a')tvAck=nowSec();if(o.tn){var nn=String(o.tn).replace(/[\r\n]/g,' ').trim().slice(0,28);if(nn&&nn!==ls('xtvn')){ls('xtvn',nn);TVNAME=nn;ls('xtv',nn);title()}}}
  if(o.t==='y'&&o.d&&o.d!==DEV&&nowSec()-(o.ts||ntime)<20){typers[o.d]={n:String(o.n||'Someone').slice(0,20),u:Date.now()+6000};paintStatus();setTimeout(paintStatus,6200);return}
+ if(o.t==='fi'&&o.id&&o.d!==DEV&&typeof o.u==='string'){if(!gone(o.id)&&!H[o.id])recvFile(o,ntime);return}
  if(o.t==='pc'&&o.pid&&o.d!==DEV&&typeof o.x==='string'){var P=(PCS[o.pid]=PCS[o.pid]||{n:+o.cn||0,p:{}});P.p[+o.ci]=o.x;if(P.n>0&&P.n<=12&&Object.keys(P.p).length>=P.n&&!H[o.pid]&&!gone(o.pid)){var all='';for(var pi=0;pi<P.n;pi++)all+=P.p[pi]||'';H[o.pid]={id:o.pid,f:'p',d:o.d,n:String(o.n||'').slice(0,20),x:'\uD83D\uDCF7 Photo',img:'data:image/jpeg;base64,'+all,ts:+o.ts||ntime,st:1};delete PCS[o.pid];save();render()}return}
  if(o.t==='m'&&o.id&&typeof o.x==='string'){
   if(gone(o.id))return;
@@ -340,6 +383,7 @@ async function pushRaw(body){
  try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});return r.status}catch(e){return -1}finally{clearTimeout(to)}
 }
 async function post(m){
+ if(m.fi){idbGet(TOPIC+':'+m.id).then(function(b){if(b)sendFile(m,b);else{m.st=-1;save();render()}});return}
  if(m.img)return sendPhoto(m);
  var po={t:'m',id:m.id,f:'p',d:m.d,n:m.n,x:m.x,ts:m.ts};if(m.rp){po.rp=m.rp;po.rq=m.rq}var body=await seal(po),code=-1;
  for(var i=0;i<4;i++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?4000:700*(i+1))}
@@ -441,14 +485,7 @@ async function sendPhoto(m){
  if(ok){if(m.st<1)m.st=1;reason=''}else m.st=-1;
  save();render()}
 $('att').onclick=function(){if(!me){sheet(true);return}$('pfile').click()};
-$('pfile').onchange=function(){
- var f=this.files&&this.files[0];this.value='';if(!f)return;var img=new Image(),u=URL.createObjectURL(f);
- img.onload=function(){var v=pqVal(),d='';
-  PQ[v].some(function(c){var s=Math.min(1,c[0]/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*s));cv.height=Math.max(1,Math.round(img.height*s));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);d=cv.toDataURL('image/jpeg',c[1]).split(',')[1];return d.length<=CH*[2,5,10][v]});
-  URL.revokeObjectURL(u);
-  if(!d||d.length>CH*12){alert('That photo is too big to send. Try a smaller photo quality.');return}
-  var o={id:rid(),f:'p',d:DEV,n:me,x:'\uD83D\uDCF7 Photo',img:'data:image/jpeg;base64,'+d,ts:nowSec(),st:0};H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendPhoto(o)};
- img.onerror=function(){URL.revokeObjectURL(u);alert('Could not open that photo.')};img.src=u};
+$('pfile').onchange=function(){var f=this.files&&this.files[0];this.value='';if(f)prepFile(f)};
 var LATER=function(){try{return JSON.parse(ls('xlater'+TOPIC)||'[]')}catch(e){return[]}};
 function runLater(){var q=LATER(),now=nowSec(),keep=[],due=[];q.forEach(function(x){(x.at<=now?due:keep).push(x)});if(due.length){ls('xlater'+TOPIC,JSON.stringify(keep));due.forEach(function(x){send(x.x)})}}
 setInterval(runLater,15000);
