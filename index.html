@@ -48,6 +48,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);o
 .rxr{display:flex;justify-content:space-around;margin:4px 0 10px}.rxr b{font-size:28px;padding:6px 8px;border-radius:12px}.rxr b.on{background:var(--fld)}
 .ed{display:none;flex:none;background:var(--card);border-top:1px solid var(--line);padding:7px 14px;font-size:13px;color:var(--sub)}.ed b{color:var(--acc);float:right}
 .b{font-size:var(--fs,17px)}
+#att{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--fld);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}#att svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pimg{display:block;max-width:230px;width:100%;border-radius:12px}
 .q{font-size:13px;opacity:.8;border-left:3px solid currentColor;padding:1px 0 1px 8px;margin:0 0 5px;white-space:pre-wrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sb{display:none;flex:none;background:var(--bar);border-bottom:1px solid var(--line);padding:6px 12px}#sb input{width:100%;border:1px solid var(--line);background:var(--in);color:var(--tx);border-radius:12px;padding:8px 12px;font:inherit;font-size:16px;outline:none}
 #srch{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 17px);width:38px;height:38px;border-radius:50%;border:0;background:var(--fld);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}#srch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -101,7 +102,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
   </div>
   <div class="ed" id="ed">Editing message<b id="edx">Cancel</b></div>
   <div class="ed" id="rpb"><span id="rpt"></span><b id="rpx">Cancel</b></div>
-  <form id="f"><div id="bar"><textarea id="t" rows="1" placeholder="Message" enterkeyhint="send"></textarea><button id="s" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></form>
+  <form id="f"><div id="bar"><button id="att" type="button" aria-label="Photo"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg></button><input id="pfile" type="file" accept="image/*" style="display:none"><textarea id="t" rows="1" placeholder="Message" enterkeyhint="send"></textarea><button id="s" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></form>
 
   <div class="ov" id="sheet"><div class="sheet" id="sheetBox">
     <h2 id="sh2">Settings</h2>
@@ -123,6 +124,8 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
       <div class="seg" id="seg"><b data-v="auto">Auto</b><b data-v="light">Light</b><b data-v="dark">Dark</b></div>
       <div class="small" style="margin:10px 0 0">Text size</div>
       <div class="seg" id="szs"><b data-v="0">Normal</b><b data-v="1">Large</b><b data-v="2">Extra large</b></div>
+      <div class="small" style="margin:10px 0 0">Photo quality (bigger = slower to send)</div>
+      <div class="seg" id="pqs"><b data-v="0">Small</b><b data-v="1">Medium</b><b data-v="2">Large</b></div>
       <div class="small" style="margin:0">Chat background</div>
       <div class="seg" id="bgs"><b data-v="0">None</b><b data-v="1">Blue</b><b data-v="2">Green</b><b data-v="3">Purple</b><b data-v="4">Sunset</b></div>
       <div class="small" style="margin:0">App icon (pick it first, then Add to Home Screen)</div>
@@ -212,7 +215,7 @@ async function unseal(str){try{var b=unb64u(String(str).trim());var pt=await sub
 
 /* ---- history on this phone (the relay only keeps 12 hours) ---- */
 function load(){try{JSON.parse(ls('xh'+TOPIC)||'[]').forEach(function(m){H[m.id]=m})}catch(e){}tvSeen=+ls('xseen'+TOPIC)||0;prune()}
-function save(){var a=Object.keys(H).map(function(k){return H[k]}).sort(function(x,y){return x.ts-y.ts}).slice(-400);ls('xh'+TOPIC,JSON.stringify(a))}
+function save(){var a0=null;var a=Object.keys(H).map(function(k){return H[k]}).sort(function(x,y){return x.ts-y.ts}).slice(-400);var pk=0;for(var pi=a.length-1;pi>=0;pi--){if(a[pi].img){pk++;if(pk>8)delete a[pi].img}}try{ls('xh'+TOPIC,JSON.stringify(a))}catch(e){}}
 function BIN(){try{return JSON.parse(ls('xbin'+TOPIC)||'[]')}catch(e){return[]}}
 function toBin(ms){var b=BIN(),n=nowSec();ms.forEach(function(m){b.push({d:n,m:m})});ls('xbin'+TOPIC,JSON.stringify(b.slice(-200)))}
 function prune(){var cut=nowSec()-S.keep*86400,ch=0;Object.keys(H).forEach(function(k){if(H[k].ts<cut){delete H[k];ch=1}});
@@ -243,7 +246,7 @@ function rcText(m){
  if(m.st===3)return['Read '+stamp(m.t3||m.t2||m.ts),0];
  return['',0];
 }
-var replying=null,typers={},lastTyped=0,srchQ='';
+var PCS={};var replying=null,typers={},lastTyped=0,srchQ='';
 function quoteOf(m){return m&&m.rq?m.rq:''}
 function fillText(b,s){
  var re=/(https?:\/\/[^\s]+|@[A-Za-z0-9_]{2,20})/g,last=0,mm;s=String(s);
@@ -267,7 +270,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
   row.appendChild(b);
   var rxe=isMe?m.rx:m.my;if(rxe&&!m.un){var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
@@ -317,6 +320,7 @@ function got(o,ntime){
  if(!o||!o.t)return;
  if(o.f==='tv'){var n=o.ts||ntime;if(n>tvSeen){tvSeen=n;ls('xseen'+TOPIC,String(tvSeen))}if(o.t==='a')tvAck=nowSec();if(o.tn){var nn=String(o.tn).replace(/[\r\n]/g,' ').trim().slice(0,28);if(nn&&nn!==ls('xtvn')){ls('xtvn',nn);TVNAME=nn;ls('xtv',nn);title()}}}
  if(o.t==='y'&&o.d&&o.d!==DEV&&nowSec()-(o.ts||ntime)<20){typers[o.d]={n:String(o.n||'Someone').slice(0,20),u:Date.now()+6000};paintStatus();setTimeout(paintStatus,6200);return}
+ if(o.t==='pc'&&o.pid&&o.d!==DEV&&typeof o.x==='string'){var P=(PCS[o.pid]=PCS[o.pid]||{n:+o.cn||0,p:{}});P.p[+o.ci]=o.x;if(P.n>0&&P.n<=12&&Object.keys(P.p).length>=P.n&&!H[o.pid]&&!gone(o.pid)){var all='';for(var pi=0;pi<P.n;pi++)all+=P.p[pi]||'';H[o.pid]={id:o.pid,f:'p',d:o.d,n:String(o.n||'').slice(0,20),x:'\uD83D\uDCF7 Photo',img:'data:image/jpeg;base64,'+all,ts:+o.ts||ntime,st:1};delete PCS[o.pid];save();render()}return}
  if(o.t==='m'&&o.id&&typeof o.x==='string'){
   if(gone(o.id))return;
   var old=H[o.id];
@@ -336,6 +340,7 @@ async function pushRaw(body){
  try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});return r.status}catch(e){return -1}finally{clearTimeout(to)}
 }
 async function post(m){
+ if(m.img)return sendPhoto(m);
  var po={t:'m',id:m.id,f:'p',d:m.d,n:m.n,x:m.x,ts:m.ts};if(m.rp){po.rp=m.rp;po.rq=m.rq}var body=await seal(po),code=-1;
  for(var i=0;i<4;i++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?4000:700*(i+1))}
  if(code===200){if(m.st<1)m.st=1;reason='';if(!online())ping(true)}
@@ -420,6 +425,30 @@ $('ok').onclick=function(){
 $('sheet').onclick=function(e){if(e.target===$('sheet')&&me)$('ok').click()};
 function applySize(){var v=+ls('xsize')||0;document.documentElement.style.setProperty('--fs',[17,20,24][v]+'px');Array.prototype.forEach.call($('szs').children,function(b){b.className=(+b.getAttribute('data-v'))===v?'on':''})}
 Array.prototype.forEach.call($('szs').children,function(b){b.onclick=function(){ls('xsize',b.getAttribute('data-v'));applySize()}});applySize();
+var PQ=[[[160,.6],[128,.5],[96,.45]],[[320,.6],[280,.5],[240,.45],[200,.4]],[[480,.62],[420,.52],[360,.45],[300,.4]]],CH=2300;
+function pqVal(){var v=ls('xpq');return(v===null||v===undefined||v==='')?1:Math.max(0,Math.min(2,+v||0))}
+function applyPQ(){var v=pqVal();Array.prototype.forEach.call($('pqs').children,function(b){b.className=(+b.getAttribute('data-v'))===v?'on':''})}
+Array.prototype.forEach.call($('pqs').children,function(b){b.onclick=function(){ls('xpq',b.getAttribute('data-v'));applyPQ()}});applyPQ();
+async function sendPhoto(m){
+ var b64=String(m.img).split(',')[1]||'',parts=[];for(var i=0;i<b64.length;i+=CH)parts.push(b64.slice(i,i+CH));
+ if(!parts.length||parts.length>12){m.st=-1;reason='Photo too big';save();render();return}
+ var ok=true,code=-1;
+ for(var j=0;j<parts.length;j++){
+  var body=await seal({t:'pc',id:rid(),f:'p',d:DEV,n:me,ts:m.ts,pid:m.id,ci:j,cn:parts.length,x:parts[j]});code=-1;
+  for(var r=0;r<4;r++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?5000:800*(r+1))}
+  if(code!==200){ok=false;reason=code===429?'The message relay is busy, wait a minute':(code===-1?'No connection':'The relay refused ('+code+')');break}
+  await sleep(200)}
+ if(ok){if(m.st<1)m.st=1;reason=''}else m.st=-1;
+ save();render()}
+$('att').onclick=function(){if(!me){sheet(true);return}$('pfile').click()};
+$('pfile').onchange=function(){
+ var f=this.files&&this.files[0];this.value='';if(!f)return;var img=new Image(),u=URL.createObjectURL(f);
+ img.onload=function(){var v=pqVal(),d='';
+  PQ[v].some(function(c){var s=Math.min(1,c[0]/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*s));cv.height=Math.max(1,Math.round(img.height*s));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);d=cv.toDataURL('image/jpeg',c[1]).split(',')[1];return d.length<=CH*[2,5,10][v]});
+  URL.revokeObjectURL(u);
+  if(!d||d.length>CH*12){alert('That photo is too big to send. Try a smaller photo quality.');return}
+  var o={id:rid(),f:'p',d:DEV,n:me,x:'\uD83D\uDCF7 Photo',img:'data:image/jpeg;base64,'+d,ts:nowSec(),st:0};H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendPhoto(o)};
+ img.onerror=function(){URL.revokeObjectURL(u);alert('Could not open that photo.')};img.src=u};
 var LATER=function(){try{return JSON.parse(ls('xlater'+TOPIC)||'[]')}catch(e){return[]}};
 function runLater(){var q=LATER(),now=nowSec(),keep=[],due=[];q.forEach(function(x){(x.at<=now?due:keep).push(x)});if(due.length){ls('xlater'+TOPIC,JSON.stringify(keep));due.forEach(function(x){send(x.x)})}}
 setInterval(runLater,15000);
