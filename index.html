@@ -466,6 +466,7 @@ async function post(m){
 }
 function resend(m){m.st=0;render();post(m)}
 function send(text){
+ if(replying){var e302=emoOf(text);if(e302&&e302===String(text).trim()&&H[replying.id]){var tg=H[replying.id];stopReply();react(tg,e302);return}}
  var o={id:rid(),f:'p',d:DEV,n:me,x:text,ts:nowSec(),st:0};if(replying){o.rp=replying.id;o.rq=replying.q;stopReply()}H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();post(o)
 }
 async function fire(o){try{var b=await seal(o);var c=await pushRaw(b);if(c!==200){await sleep(1500);await pushRaw(b)}}catch(e){}}
