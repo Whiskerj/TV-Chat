@@ -44,7 +44,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);o
 .me .b{background:var(--me);color:#fff;border-bottom-right-radius:6px}.them .b{background:var(--them);color:var(--themtx);border-bottom-left-radius:6px}
 .b.fail{background:#7b2b2b}
 .b.un{background:transparent!important;border:1px dashed var(--line);color:var(--sub);font-style:italic}
-.rx{font-size:13px;margin-top:-6px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:1px 6px;align-self:flex-end}.them .rx{align-self:flex-start}
+.row{position:relative}.row.hasrx{margin-top:30px}.rx{position:absolute;top:-24px;font-size:18px;line-height:1;background:var(--bg2);border:1px solid var(--line);border-radius:16px;min-width:30px;height:30px;padding:0 7px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}.me .rx{left:-10px}.them .rx{right:-10px}
 .rxr{display:flex;justify-content:space-around;margin:4px 0 10px}.rxr b{font-size:28px;padding:6px 8px;border-radius:12px}.rxr b.on{background:var(--fld)}
 .ed{display:none;flex:none;background:var(--card);border-top:1px solid var(--line);padding:7px 14px;font-size:13px;color:var(--sub)}.ed b{color:var(--acc);float:right}
 .b{font-size:var(--fs,17px)}
@@ -140,7 +140,8 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
     <div id="binBox" style="display:none"><button class="btn sec" id="recov" type="button">Recover all</button><button class="btn bad" id="binDel" type="button">Delete all now</button></div>
     <div class="lab">Notifications</div>
     <div class="grp" style="padding:10px 14px"><div class="small" style="margin:0 0 8px">To get a notification when the app is closed: install the free <b>ntfy</b> app from the App Store, then tap the button below. The notification only says "New message", never the text.</div>
-      <button class="btn sec" id="ntf" type="button" style="margin:0 0 8px">Get notifications (opens the ntfy app)</button>
+      <button class="btn sec" id="ntf" type="button" style="margin:0 0 8px">Get notifications</button>
+      <div class="small" id="ntfhelp" style="display:none;margin:0 0 8px"></div>
       <button class="btn sec" id="ntc" type="button" style="margin:0">Copy the notification name</button></div>
     <div class="lab">Your private link</div>
     <div class="grp" style="padding:10px 14px"><button class="btn sec" id="copy" type="button" style="margin:0">Copy my private link</button>
@@ -231,7 +232,7 @@ function fileImg(m){var el=document.createElement('img');el.className='pimg';var
 function loadImgFile(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){URL.revokeObjectURL(u);ok(im)};im.onerror=function(){URL.revokeObjectURL(u);no(new Error('open'))};im.src=u})}
 async function prepFile(f){
  var isGif=/gif/i.test(f.type)||/\.gif$/i.test(f.name),blob=f;
- try{if(!isGif){var im=await loadImgFile(f),s=Math.min(1,2560/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);blob=await new Promise(function(ok){cv.toBlob(ok,'image/jpeg',.9)});if(!blob)throw new Error('x')}}
+ try{if(!isGif){var im=await loadImgFile(f),s=Math.min(1,2048/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);blob=await new Promise(function(ok){cv.toBlob(ok,'image/jpeg',.85)});if(!blob)throw new Error('x')}}
  catch(e){alert('Could not open that photo.');return}
  if(blob.size>14000000){alert('That file is too big (14 MB is the most).');return}
  var o={id:rid(),f:'p',d:DEV,n:me,x:isGif?'GIF':'\uD83D\uDCF7 Photo',fi:1,k:isGif?'gif':'jpg',ts:nowSec(),st:0};
@@ -267,20 +268,20 @@ function fileImg(m){var vid=isVid(m.k),el=document.createElement(vid?'video':'im
  return el}
 async function prepFile(f){
  var kind=fileKind(f),isGif=kind==='gif',vid=isVid(kind),blob=f;
- try{if(!isGif&&!vid){var im=await loadImgFile(f),s=Math.min(1,2560/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);blob=await new Promise(function(ok){cv.toBlob(ok,'image/jpeg',.9)});if(!blob)throw new Error('x')}}
+ try{if(!isGif&&!vid){var im=await loadImgFile(f),s=Math.min(1,2048/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);blob=await new Promise(function(ok){cv.toBlob(ok,'image/jpeg',.85)});if(!blob)throw new Error('x')}}
  catch(e){alert('Could not open that photo.');return}
- if(vid&&blob.size>60000000){alert('That video is too big (60 MB is the most).');return}
+ if(vid&&blob.size>40000000){alert('That video is too big (40 MB is the most: the free relay stores 100 MB per Wi-Fi for 3 hours).');return}
  if(!vid&&blob.size>14000000){alert('That file is too big (14 MB is the most).');return}
  var o={id:rid(),f:'p',d:DEV,n:me,x:vid?'\uD83C\uDFAC Video':(isGif?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,sz:blob.size,ts:nowSec(),st:0};
  try{await idbPut(TOPIC+':'+o.id,blob)}catch(e){alert('This browser cannot keep this file.');return}
  H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)}
 async function sendFile(m,blob){
  var urls=m.us;
- try{if(!urls){urls=[];var P=12000000;for(var off=0;off<blob.size;off+=P){var part=blob.slice(off,Math.min(blob.size,off+P));var enc2=await sealBytes(new Uint8Array(await part.arrayBuffer()));var url=null,err='';
-   for(var tr=0;tr<3&&!url;tr++){try{var r=await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});if(!r.ok){err='upload '+r.status;await sleep(1500);continue}var j=await r.json();url=j&&j.attachment&&j.attachment.url;if(!url)err='no link'}catch(e2){err=String(e2&&e2.message||e2);await sleep(1500)}}
+ try{if(!urls){urls=[];var P=10000000;for(var off=0;off<blob.size;off+=P){var part=blob.slice(off,Math.min(blob.size,off+P));var enc2=await sealBytes(new Uint8Array(await part.arrayBuffer()));var url=null,err='';
+   for(var tr=0;tr<3&&!url;tr++){try{var r=await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});if(!r.ok){err='upload '+r.status;if(r.status===413)break;await sleep(1500);continue}var j=await r.json();url=j&&j.attachment&&j.attachment.url;if(!url)err='no link'}catch(e2){err=String(e2&&e2.message||e2);await sleep(1500)}}
    if(!url)throw new Error(err||'upload failed');urls.push(url)}
   m.us=urls;m.u=urls[0]}}
- catch(e){m.st=-1;reason='The file could not be uploaded ('+String(e&&e.message||e).slice(0,60)+')';save();render();return}
+ catch(e){m.st=-1;reason=/413/.test(String(e&&e.message||e))?'The free message relay is full for your Wi-Fi right now (it frees up within a few hours). Try a smaller file, or wait.':'The file could not be uploaded ('+String(e&&e.message||e).slice(0,60)+')';save();render();return}
  var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:urls[0],us:urls,k:m.k,sz:m.sz,x:m.x}),code=-1;
  for(var i=0;i<4;i++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?4000:700*(i+1))}
  if(code===200){if(m.st<1)m.st=1;reason=''}else{m.st=-1;reason=code===429?'The message relay is busy, wait a minute':(code===-1?'No connection':'The relay refused ('+code+')')}
@@ -343,7 +344,7 @@ function render(){
  if(srchQ){var qq=srchQ.toLowerCase();list=list.filter(function(m){return !m.un&&String(m.x||'').toLowerCase().indexOf(qq)>=0})}
  var near=box.scrollHeight-box.scrollTop-box.clientHeight<90,mine=null;
  for(var i=list.length-1;i>=0;i--)if(list[i].d===DEV){mine=list[i];break}
- box.textContent='';
+ box.textContent='';var ecl=document.createElement('div');ecl.className='day';ecl.textContent='\uD83D\uDD12 Encrypted';box.appendChild(ecl);
  if(!list.length){var e=document.createElement('div');e.id='empty';e.textContent='Say hello. Your messages are scrambled on your phone and only your TV can read them.';box.appendChild(e);return}
  var lastDay='',prev='';
  list.forEach(function(m){
@@ -355,7 +356,7 @@ function render(){
   prev=isMe?'':who;
   var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
   row.appendChild(b);
-  var rxe=isMe?m.rx:m.my;if(rxe&&!m.un){var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
+  var rxe=[m.rx,m.my].filter(function(z){return z}).map(rxOf).join('');if(rxe&&!m.un){row.className+=' hasrx';var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
   else if(!isMe&&m.show){var tm=document.createElement('div');tm.className='tm';tm.textContent=stamp(m.ts);row.appendChild(tm)}
   box.appendChild(row);
@@ -383,7 +384,7 @@ function react(m,e){m.my=(m.my===e?'':e);fire(env('x',{ref:m.id,e:m.my}));save()
 function heart(m){react(m,'\u2764\uFE0F')}
 function unsend(m){m.un=1;m.x='';fire(env('u',{ref:m.id}));save();render()}
 function rxOf(e){return e===1||e==='1'?'\u2764\uFE0F':(e===0||e==='0'||!e?'':String(e).slice(0,12))}
-function actions(m){
+function actionsOld(m){
  $('ah').textContent=m.x.length>40?m.x.slice(0,40)+'\u2026':m.x;var ab=$('ab');ab.textContent='';
  function btn(txt,bad,fn){var x=document.createElement('b');x.className='act'+(bad?' bad':'');x.textContent=txt;x.onclick=function(){$('act').style.display='none';fn()};ab.appendChild(x)}
  if(m.un){btn('Delete (only on my phone)',1,function(){delId([m.id]);delete H[m.id];save();render()});$('act').style.display='flex';return}
@@ -395,6 +396,37 @@ function actions(m){
  if(m.d===DEV&&m.st>=1)btn('Unsend',1,function(){unsend(m)});
  btn('Delete (only on my phone)',1,function(){delId([m.id]);toBin([m]);delete H[m.id];save();render();$('binN').textContent=BIN().length});
  $('act').style.display='flex';
+}
+function actions(m){
+ var old=document.getElementById('ctx');if(old&&old.parentNode)old.parentNode.removeChild(old);
+ var ov=document.createElement('div');ov.id='ctx';
+ ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:98;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:12px;overflow:auto';
+ function close(){if(ov.parentNode)ov.parentNode.removeChild(ov)}
+ ov.onclick=function(e){if(e.target===ov)close()};
+ var cardCss='background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.45);';
+ if(!m.un){
+  var pill=document.createElement('div');pill.style.cssText=cardCss+'display:flex;align-items:center;gap:2px;padding:8px 10px;border-radius:34px;max-width:100%;overflow-x:auto';
+  ['\u2764\uFE0F','\uD83D\uDC4D','\uD83D\uDC4E','\uD83D\uDE02','\u203C\uFE0F','\u2753'].forEach(function(e){var x=document.createElement('b');x.textContent=e;x.style.cssText='font-size:30px;padding:4px 7px;border-radius:20px;font-weight:400'+(m.my===e?';background:var(--fld)':'');x.onclick=function(){close();react(m,e)};pill.appendChild(x)});
+  var plus=document.createElement('b');plus.textContent='\uFF0B';plus.style.cssText='font-size:26px;padding:4px 12px;border-radius:20px;background:var(--fld);color:var(--sub);font-weight:400';
+  var oi=document.createElement('input');oi.className='fld';oi.placeholder='Tap the smiley key on your keyboard';oi.autocomplete='off';oi.style.cssText='display:none;width:min(320px,86vw);text-align:center;font-size:22px';
+  oi.oninput=function(){var e=emoOf(oi.value);if(e){close();react(m,e)}else oi.value=''};
+  plus.onclick=function(e){e.stopPropagation();oi.style.display='block';oi.focus()};
+  pill.appendChild(plus);ov.appendChild(pill);ov.appendChild(oi);
+ }
+ var card=document.createElement('div');card.style.cssText=cardCss+'border-radius:22px;width:min(300px,86vw);overflow:hidden';
+ var first=true;
+ function row(ic,txt,bad,fn){var r=document.createElement('div');r.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:14px 18px;font-size:18px;cursor:pointer;'+(bad?'color:var(--bad);':'')+(first?'':'border-top:1px solid var(--line);');first=false;var s=document.createElement('span');s.textContent=txt;var i=document.createElement('span');i.textContent=ic;i.style.cssText='font-size:20px;opacity:.85';r.appendChild(s);r.appendChild(i);r.onclick=function(){close();fn()};card.appendChild(r)}
+ var isTxt=!m.un&&!m.fi&&!m.img;
+ if(m.un){row('\uD83D\uDDD1','Delete (only on my phone)',1,function(){delId([m.id]);delete H[m.id];save();render()})}
+ else{
+  row('\u21A9','Reply',0,function(){startReply(m)});
+  if(isTxt)row('\u29C9','Copy',0,function(){try{navigator.clipboard.writeText(String(m.x||''))}catch(e){}});
+  if(m.d===DEV&&m.st===-1)row('\u27F3','Resend',0,function(){resend(m)});
+  if(m.d===DEV&&m.st>=1&&isTxt)row('\u270E','Edit',0,function(){startEdit(m)});
+  if(m.d===DEV&&m.st>=1)row('\u21BA','Undo Send',1,function(){unsend(m)});
+  row('\uD83D\uDDD1','Delete (only on my phone)',1,function(){delId([m.id]);toBin([m]);delete H[m.id];save();render();$('binN').textContent=BIN().length});
+ }
+ ov.appendChild(card);document.body.appendChild(ov);
 }
 $('ac').onclick=function(){$('act').style.display='none'};
 
@@ -495,7 +527,7 @@ $('keep').onchange=function(){S.keep=+this.value;ls('xkeep',String(S.keep));prun
 $('binN').parentNode.onclick=function(){var n=BIN().length;$('binBox').style.display=$('binBox').style.display==='none'&&n?'block':'none'};
 $('recov').onclick=function(){BIN().forEach(function(x){if(!H[x.m.id]){H[x.m.id]=x.m;var a=DEL().filter(function(i){return i!==x.m.id});ls('xdel'+TOPIC,JSON.stringify(a))}});ls('xbin'+TOPIC,'[]');save();render();paintSheet();$('binBox').style.display='none'};
 $('binDel').onclick=function(){ls('xbin'+TOPIC,'[]');paintSheet();$('binBox').style.display='none'};
-$('ntf').onclick=function(){if(!NTOPIC)return;var h=NTFY.replace(/^https?:\/\//,'').replace(/\/$/,'');location.href='ntfy://'+h+'/'+NTOPIC};
+$('ntf').onclick=function(){if(!NTOPIC)return;var base=NTFY.replace(/\/$/,'');try{navigator.clipboard.writeText(NTOPIC)}catch(e){}var hp=$('ntfhelp');if(hp){hp.textContent='The ntfy page opened. Tap Subscribe there. To get alerts while this app is closed: in Safari tap Share, then Add to Home Screen, and allow notifications (iPhone with iOS 16.4 or newer). Or use the free ntfy app and subscribe to this name (copied): '+NTOPIC;hp.style.display='block'}window.open(base+'/'+NTOPIC,'_blank')};
 $('ntc').onclick=function(){var b=this;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(NTOPIC).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy the notification name'},1800)},function(){prompt('Copy this name',NTOPIC)})}else{try{prompt('Copy this name',NTOPIC)}catch(e){}}};
 $('copy').onclick=function(){var l=linkNow(),b=this;function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy my private link'},1800)}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(l).then(done,function(){prompt('Copy this link',l)})}else{try{prompt('Copy this link',l)}catch(e){}}};
