@@ -143,6 +143,10 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
       <button class="btn sec" id="ntf" type="button" style="margin:0 0 8px">Get notifications</button>
       <div class="small" id="ntfhelp" style="display:none;margin:0 0 8px"></div>
       <button class="btn sec" id="ntc" type="button" style="margin:0">Copy the notification name</button></div>
+    <div class="lab">Big files</div>
+    <div class="grp" style="padding:10px 14px"><div class="small" style="margin:0 0 8px">Your own file relay carries pictures, GIFs and videos up to 60 MB. Paste the relay password once. Without it, files use the small free relay.</div>
+      <input class="fld" id="rtok" type="password" autocomplete="off" placeholder="Relay password" style="margin:0 0 8px">
+      <button class="btn sec" id="rtoks" type="button" style="margin:0">Save relay password</button></div>
     <div class="lab">Your private link</div>
     <div class="grp" style="padding:10px 14px"><button class="btn sec" id="copy" type="button" style="margin:0">Copy my private link</button>
       <div class="small" style="margin-bottom:0">Keep it somewhere safe. If you ever lose this app or get a new phone, open this link (or scan the TV's QR code again) and your chat is back. Anyone who has it can read the chat.</div></div>
@@ -157,6 +161,9 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 'use strict';
 var NTFY=window.__RELAY||'https://ntfy.sh/';
 function $(i){return document.getElementById(i)}
+var RELAYU='https://tvrelay.djonesandres.workers.dev';
+function relayTok(){return String(ls('rtok')||'').trim()}
+function okFileUrl(u){u=String(u);return /^https:\/\/ntfy\.sh\/file\/[A-Za-z0-9._-]+$/.test(u)||/^https:\/\/tvrelay\.djonesandres\.workers\.dev\/f\/[a-f0-9]{32}$/.test(u)}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
 var enc=new TextEncoder(),dec=new TextDecoder(),subtle=window.crypto&&window.crypto.subtle;
 function b64u(buf){var s='',b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -251,7 +258,7 @@ async function sendFile(m,blob){
 async function recvFile(o,ntime){
  var gif=o.k==='gif',m={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:gif?'GIF':'\uD83D\uDCF7 Photo',fi:1,k:gif?'gif':'jpg',ts:+o.ts||ntime,st:o.d===DEV?1:0};
  H[o.id]=m;
- try{if(!/^https:\/\/ntfy\.sh\/file\/[A-Za-z0-9._-]+$/.test(String(o.u)))throw new Error('link');var r=await fetch(o.u);if(!r.ok)throw new Error('gone');var plain=await unsealBytes(await r.arrayBuffer());await idbPut(TOPIC+':'+o.id,new Blob([plain],{type:gif?'image/gif':'image/jpeg'}))}
+ try{if(!okFileUrl(o.u))throw new Error('link');var r=await fetch(o.u);if(!r.ok)throw new Error('gone');var plain=await unsealBytes(await r.arrayBuffer());await idbPut(TOPIC+':'+o.id,new Blob([plain],{type:gif?'image/gif':'image/jpeg'}))}
  catch(e){m.gone=1;m.x='\uD83D\uDCF7 Photo (could not load, it was sent more than 3 hours ago)';m.fi=0}
  if(o.f==='tv'){fire(env('d',{ref:o.id}));if(!document.hidden&&S.rr)fire(env('r',{ref:o.id}));else if(document.hidden)m.unr=1}
  save();render()}
@@ -270,18 +277,18 @@ async function prepFile(f){
  var kind=fileKind(f),isGif=kind==='gif',vid=isVid(kind),blob=f;
  try{if(!isGif&&!vid){var im=await loadImgFile(f),s=Math.min(1,2048/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);blob=await new Promise(function(ok){cv.toBlob(ok,'image/jpeg',.85)});if(!blob)throw new Error('x')}}
  catch(e){alert('Could not open that photo.');return}
- if(vid&&blob.size>40000000){alert('That video is too big (40 MB is the most: the free relay stores 100 MB per Wi-Fi for 3 hours).');return}
- if(!vid&&blob.size>14000000){alert('That file is too big (14 MB is the most).');return}
+ var big=relayTok()?60000000:(vid?40000000:14000000);if((vid||isGif)&&blob.size>big){alert('That file is too big ('+Math.round(big/1000000)+' MB is the most'+(relayTok()?'':'. Add your relay password in Settings for 60 MB')+').');return}
+ if(!vid&&!isGif&&blob.size>14000000){alert('That photo is too big (14 MB is the most).');return}
  var o={id:rid(),f:'p',d:DEV,n:me,x:vid?'\uD83C\uDFAC Video':(isGif?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,sz:blob.size,ts:nowSec(),st:0};
  try{await idbPut(TOPIC+':'+o.id,blob)}catch(e){alert('This browser cannot keep this file.');return}
  H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)}
 async function sendFile(m,blob){
  var urls=m.us;
  try{if(!urls){urls=[];var P=10000000;for(var off=0;off<blob.size;off+=P){var part=blob.slice(off,Math.min(blob.size,off+P));var enc2=await sealBytes(new Uint8Array(await part.arrayBuffer()));var url=null,err='';
-   for(var tr=0;tr<3&&!url;tr++){try{var r=await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});if(!r.ok){err='upload '+r.status;if(r.status===413)break;await sleep(1500);continue}var j=await r.json();url=j&&j.attachment&&j.attachment.url;if(!url)err='no link'}catch(e2){err=String(e2&&e2.message||e2);await sleep(1500)}}
+   for(var tr=0;tr<3&&!url;tr++){try{var tk=relayTok();var r=tk?await fetch(RELAYU+'/up',{method:'PUT',body:enc2,headers:{'X-Token':tk}}):await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});if(!r.ok){err='upload '+r.status+(r.status===401?' (wrong relay password)':'');if(r.status===413||r.status===401)break;await sleep(1500);continue}var j=await r.json();url=tk?(j&&j.url):(j&&j.attachment&&j.attachment.url);if(!url)err='no link'}catch(e2){err=String(e2&&e2.message||e2);await sleep(1500)}}
    if(!url)throw new Error(err||'upload failed');urls.push(url)}
   m.us=urls;m.u=urls[0]}}
- catch(e){m.st=-1;reason=/413/.test(String(e&&e.message||e))?'The free message relay is full for your Wi-Fi right now (it frees up within a few hours). Try a smaller file, or wait.':'The file could not be uploaded ('+String(e&&e.message||e).slice(0,60)+')';save();render();return}
+ catch(e){m.st=-1;reason=/401/.test(String(e&&e.message||e))?'The relay password in Settings is wrong.':/413/.test(String(e&&e.message||e))?(relayTok()?'That file piece was too big for the relay.':'The free message relay is full for your Wi-Fi right now. Add your relay password in Settings, or wait a few hours.'):'The file could not be uploaded ('+String(e&&e.message||e).slice(0,60)+')';save();render();return}
  var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:urls[0],us:urls,k:m.k,sz:m.sz,x:m.x}),code=-1;
  for(var i=0;i<4;i++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?4000:700*(i+1))}
  if(code===200){if(m.st<1)m.st=1;reason=''}else{m.st=-1;reason=code===429?'The message relay is busy, wait a minute':(code===-1?'No connection':'The relay refused ('+code+')')}
@@ -291,7 +298,7 @@ async function recvFile(o,ntime){
  var vid=isVid(kind),m={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:vid?'\uD83C\uDFAC Video':(kind==='gif'?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,ts:+o.ts||ntime,st:o.d===DEV?1:0};
  H[o.id]=m;
  try{var us=Array.isArray(o.us)&&o.us.length?o.us.slice(0,6):[o.u],parts=[];
-  for(var i=0;i<us.length;i++){if(!/^https:\/\/ntfy\.sh\/file\/[A-Za-z0-9._-]+$/.test(String(us[i])))throw new Error('link');var r=await fetch(us[i]);if(!r.ok)throw new Error('gone');parts.push(await unsealBytes(await r.arrayBuffer()))}
+  for(var i=0;i<us.length;i++){if(!okFileUrl(us[i]))throw new Error('link');var r=await fetch(us[i]);if(!r.ok)throw new Error('gone');parts.push(await unsealBytes(await r.arrayBuffer()))}
   await idbPut(TOPIC+':'+o.id,new Blob(parts,{type:vid?VK[kind]:(kind==='gif'?'image/gif':'image/jpeg')}))}
  catch(e){m.gone=1;m.x=(vid?'\uD83C\uDFAC Video':'\uD83D\uDCF7 Photo')+' (could not load, it was sent more than 3 hours ago)';m.fi=0}
  if(o.f==='tv'){fire(env('d',{ref:o.id}));if(!document.hidden&&S.rr)fire(env('r',{ref:o.id}));else if(document.hidden)m.unr=1}
@@ -528,6 +535,7 @@ $('keep').onchange=function(){S.keep=+this.value;ls('xkeep',String(S.keep));prun
 $('binN').parentNode.onclick=function(){var n=BIN().length;$('binBox').style.display=$('binBox').style.display==='none'&&n?'block':'none'};
 $('recov').onclick=function(){BIN().forEach(function(x){if(!H[x.m.id]){H[x.m.id]=x.m;var a=DEL().filter(function(i){return i!==x.m.id});ls('xdel'+TOPIC,JSON.stringify(a))}});ls('xbin'+TOPIC,'[]');save();render();paintSheet();$('binBox').style.display='none'};
 $('binDel').onclick=function(){ls('xbin'+TOPIC,'[]');paintSheet();$('binBox').style.display='none'};
+$('rtok').value=relayTok();$('rtoks').onclick=function(){var v=$('rtok').value.trim();ls('rtok',v||null);$('rtoks').textContent=v?'Saved':'Removed';setTimeout(function(){$('rtoks').textContent='Save relay password'},1500)};
 $('ntf').onclick=function(){if(!NTOPIC)return;var base=NTFY.replace(/\/$/,'');try{navigator.clipboard.writeText(NTOPIC)}catch(e){}var hp=$('ntfhelp');if(hp){hp.textContent='The ntfy page opened. Tap Subscribe there. To get alerts while this app is closed: in Safari tap Share, then Add to Home Screen, and allow notifications (iPhone with iOS 16.4 or newer). Or use the free ntfy app and subscribe to this name (copied): '+NTOPIC;hp.style.display='block'}window.open(base+'/'+NTOPIC,'_blank')};
 $('ntc').onclick=function(){var b=this;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(NTOPIC).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy the notification name'},1800)},function(){prompt('Copy this name',NTOPIC)})}else{try{prompt('Copy this name',NTOPIC)}catch(e){}}};
 $('copy').onclick=function(){var l=linkNow(),b=this;function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy my private link'},1800)}
