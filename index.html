@@ -81,6 +81,8 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 .act{display:block;padding:14px;text-align:center;font-weight:600;background:var(--card);border-radius:12px;margin:8px 0;font-size:17px}.act.bad{color:var(--bad)}
 #hub{display:none;margin:auto;padding:20px;max-width:340px;text-align:center}
 #hub p{color:var(--sub);font-size:15px;line-height:1.4}
+.b .qi,.b .qi img{display:block;max-width:110px;max-height:110px;border-radius:12px;opacity:.75;margin:0 0 6px}
+.b .q{border-left:0;padding:5px 10px;border-radius:12px;background:rgba(127,127,127,.18)}
 </style>
 </head>
 <body>
@@ -363,7 +365,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qm=m.rp&&H[m.rp],qd;if(qm&&!qm.un&&(qm.img||qm.fi)){if(qm.img){qd=document.createElement('img');qd.src=qm.img}else qd=fileImg(qm);qd.classList.add('qi')}else{qd=document.createElement('div');qd.className='q';qd.textContent=m.rq}b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
   row.appendChild(b);
   var rxe=[m.rx,m.my].filter(function(z){return z}).map(rxOf).join('');if(rxe&&!m.un){row.className+=' hasrx';var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
