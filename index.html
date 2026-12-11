@@ -54,7 +54,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);o
 #srch{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 17px);width:38px;height:38px;border-radius:50%;border:0;background:var(--fld);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}#srch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .rc{font-size:11px;color:var(--sub);margin:3px 8px 0}.rc.bad{color:var(--bad);font-weight:600}
 .tm{font-size:11px;color:var(--sub);margin:3px 8px 0}
-#bar{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}
+#bar{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:8px 10px max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));display:flex;gap:8px;align-items:flex-end}
 #bar.kb{padding-bottom:8px}
 #t{flex:1;resize:none;border:1px solid var(--line);background:var(--in);color:var(--tx);border-radius:19px;padding:8px 14px;font:inherit;font-size:17px;line-height:1.25;max-height:120px;height:38px;outline:none;-webkit-appearance:none}
 #s{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;opacity:.35;padding:0;font-size:0}
@@ -212,10 +212,12 @@ var app=$('app');
 function fit(){var v=window.visualViewport,full=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0,screen&&screen.height||0);
  var kbUp=!!(v&&document.activeElement&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&v.height<full-120);
  if(v&&kbUp){app.style.bottom='auto';app.style.height=v.height+'px';app.style.top=v.offsetTop+'px';$('bar').className='kb'}
- else{app.style.top='0';app.style.bottom='0';app.style.height='';$('bar').className=''}   /* v330: keyboard closed = the bar sits right on the bottom edge again */
+ else{var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)),hh=window.innerHeight||0;
+  if(sa&&screen&&screen.height&&screen.height>hh&&screen.height-hh<140)hh=screen.height;   /* v332: the home-screen app is the whole screen; iOS sometimes reports it shorter */
+  app.style.top='0';app.style.bottom=hh?'auto':'0';app.style.height=hh?hh+'px':'';$('bar').className=''}   /* v330 v332: keyboard closed = the bar sits right on the bottom edge */
  window.scrollTo(0,0)}
 if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}
-window.addEventListener('orientationchange',function(){setTimeout(fit,300)});
+window.addEventListener('orientationchange',function(){setTimeout(fit,300)});window.addEventListener('resize',function(){setTimeout(fit,40)});setTimeout(fit,30);setTimeout(fit,700);   /* v332 */
 t.addEventListener('focus',function(){$('bar').className='kb';setTimeout(function(){fit();box.scrollTop=box.scrollHeight},120);setTimeout(function(){fit();box.scrollTop=box.scrollHeight},400)});
 t.addEventListener('blur',function(){$('bar').className='';setTimeout(fit,60);setTimeout(fit,350);setTimeout(fit,800)});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(fit,200)});window.addEventListener('pageshow',function(){setTimeout(fit,200)});
