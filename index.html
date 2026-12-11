@@ -635,6 +635,19 @@ applyLook();title();
  if(!me)sheet(true);else{begin()}
  setTimeout(fit,100);
 })();
+(function(){var btn=document.getElementById('ntf');if(!btn)return;
+function key(s){s=atob(s.replace(/-/g,'+').replace(/_/g,'/'));var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function clear(){try{navigator.clearAppBadge&&navigator.clearAppBadge();caches.open('badge').then(function(c){c.delete('/n')})}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)clear()});clear();
+btn.textContent='Turn on notifications';
+btn.onclick=async function(){try{
+ if(!('PushManager' in window)){alert('Open this from the Home Screen icon (iOS 16.4 or newer).');return}
+ if(await Notification.requestPermission()!=='granted'){alert('Notifications were not allowed.');return}
+ await navigator.serviceWorker.register('sw.js');var reg=await navigator.serviceWorker.ready;
+ var sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key('BKQS7MUK_gnGsgDy2pOD9WBCIkMagJZedPv_R7KeWBEFND_8XG1Zg8E5A4YmCjBe3lEtp5IxwKmvJpkrplE6rQA')});
+ await fire({t:'ps',id:'ps'+Date.now(),f:'ph',d:DEV,ep:sub.endpoint,ts:Math.floor(Date.now()/1000)});
+ btn.textContent='Notifications on'}catch(e){alert('Could not turn on: '+e.message)}};
+})();
 })();
 </script>
 </body>
