@@ -81,8 +81,6 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 .act{display:block;padding:14px;text-align:center;font-weight:600;background:var(--card);border-radius:12px;margin:8px 0;font-size:17px}.act.bad{color:var(--bad)}
 #hub{display:none;margin:auto;padding:20px;max-width:340px;text-align:center}
 #hub p{color:var(--sub);font-size:15px;line-height:1.4}
-.b .qi,.b .qi img{display:block;max-width:110px;max-height:110px;border-radius:12px;opacity:.75;margin:0 0 6px}
-.b .q{border-left:0;padding:5px 10px;border-radius:12px;background:rgba(127,127,127,.18)}
 </style>
 </head>
 <body>
@@ -281,7 +279,7 @@ async function prepFile(f){
  catch(e){alert('Could not open that photo.');return}
  var big=relayTok()?60000000:(vid?40000000:14000000);if((vid||isGif)&&blob.size>big){alert('That file is too big ('+Math.round(big/1000000)+' MB is the most'+(relayTok()?'':'. Add your relay password in Settings for 60 MB')+').');return}
  if(!vid&&!isGif&&blob.size>14000000){alert('That photo is too big (14 MB is the most).');return}
- if(blob.size>LIM-used()){alert('Too big for what is left today ('+mb(Math.max(0,LIM-used()))+'). Resets in '+resets()+'.');return}
+ if(blob.size>LIM-used()){later(f,blob,!isGif&&!vid);return}
  var o={id:rid(),f:'p',d:DEV,n:me,x:vid?'\uD83C\uDFAC Video':(isGif?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,sz:blob.size,ts:nowSec(),st:0};use(o.id,blob.size,'p');
  try{await idbPut(TOPIC+':'+o.id,blob)}catch(e){alert('This browser cannot keep this file.');return}
  H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)}
@@ -365,7 +363,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qm=m.rp&&H[m.rp],qd;if(qm&&!qm.un&&(qm.img||qm.fi)){if(qm.img){qd=document.createElement('img');qd.src=qm.img}else qd=fileImg(qm);qd.classList.add('qi')}else{qd=document.createElement('div');qd.className='q';qd.textContent=m.rq}b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qd=document.createElement('div');qd.className='q';qd.textContent=m.rq;b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
   row.appendChild(b);
   var rxe=[m.rx,m.my].filter(function(z){return z}).map(rxOf).join('');if(rxe&&!m.un){row.className+=' hasrx';var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
@@ -420,11 +418,20 @@ function line(a,b){return '<div style="display:flex;justify-content:space-betwee
 function pick(){var n=used(),pc=Math.min(100,n/LIM*100),c=pc>=90?'#ff5a5f':pc>=75?'#ffb020':'#0a84ff';
  var s=panel(line('Today\u2019s file limit','Resets in '+resets())+'<div style="font-size:38px;font-weight:700">'+mb(Math.max(0,LIM-n))+' <small style="font-size:16px;color:var(--sub)">left</small></div><div style="height:10px;border-radius:9px;background:var(--fld)"><div style="height:10px;border-radius:9px;width:'+pc+'%;background:'+c+'"></div></div><div style="color:var(--sub);margin:8px 0 14px">'+mb(n)+' used of 1 GB \u00b7 Phone '+mb(used('p'))+' \u00b7 TV '+mb(used('tv'))+'</div><div style="display:flex;gap:10px">'+[['Photo','image/*'],['GIF','image/gif'],['Video','video/*']].map(function(x){return '<button type="button" data-a="'+x[1]+'" style="flex:1;'+UB+'">'+x[0]+'</button>'}).join('')+'</div>');
  [].forEach.call(s.querySelectorAll('[data-a]'),function(b){b.onclick=function(){$('pfile').accept=b.getAttribute('data-a');s.parentNode.remove();$('pfile').click()}})}
-function info(m){var s=panel('<b style="font-size:20px">File info</b><div class="inf" style="line-height:2.3"></div><button type="button" data-x="1" style="width:100%;'+UB+'">Done</button>');
- idbGet(TOPIC+':'+m.id).then(function(f){var el=s.querySelector('.inf'),sz=m.sz||(f&&f.size)||0;el.innerHTML=line('Size used',sz?mb(sz):'Not recorded')+line('Type',f&&f.type?f.type.split('/')[1].toUpperCase():'Unknown')+line('Sent',new Date(m.ts*1000).toLocaleString())+line('Counted today',udb().i[m.id]?(sz/LIM*100).toFixed(2)+'% of 1 GB':'No');
-  if(f&&f.type.indexOf('image')===0){var im=new Image();im.onload=function(){el.innerHTML+=line('Dimensions',im.width+' \u00d7 '+im.height);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)}})}
+function info(m){var s=panel('<div class="hd" style="display:flex;gap:14px;align-items:center;margin-bottom:12px"></div><div class="inf" style="line-height:2.6;background:var(--fld);border-radius:16px;padding:4px 14px;margin-bottom:12px"></div><button type="button" data-x="1" style="width:100%;'+UB+'">Done</button>');
+ idbGet(TOPIC+':'+m.id).then(function(f){var el=s.querySelector('.inf'),sz=m.sz||(f&&f.size)||0,ty=f&&f.type||'',vid=ty.indexOf('video')===0,url=f?URL.createObjectURL(f):'',d=new Date(m.ts*1000),today=d.toDateString()===new Date().toDateString();
+  s.querySelector('.hd').innerHTML=(url?(vid?'<video muted playsinline src="'+url+'#t=0.1"':'<img src="'+url+'"')+' style="width:96px;height:72px;object-fit:cover;border-radius:12px">'+(vid?'</video>':''):'')+'<div><b style="font-size:19px">'+(vid?'Video':ty==='image/gif'?'GIF':'Photo')+'</b><div style="color:var(--sub)">'+(m.f==='p'?'Sent ':'Received ')+(today?'today':d.toLocaleDateString())+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</div></div>';
+  el.innerHTML=line('Size used',sz?mb(sz):'Not recorded')+line('Type',ty?ty.split('/')[1].toUpperCase():'Unknown')+line('Counted today',udb().i[m.id]?(sz/LIM*100).toFixed(2)+'% of 1 GB':'No');
+  if(ty.indexOf('image')===0){var im=new Image();im.onload=function(){el.innerHTML+=line('Dimensions',im.width+' \u00d7 '+im.height)};im.src=url}})}
 function showUse(){var n=used(),pc=Math.min(100,n/LIM*100),e=$('use');if(e)e.innerHTML='<div style="font-size:12px;color:var(--sub);text-align:center;padding:4px">'+mb(n)+' used of 1 GB \u00b7 Phone '+mb(used('p'))+' \u00b7 TV '+mb(used('tv'))+'</div><div style="height:4px;background:var(--fld)"><div style="height:4px;width:'+pc+'%;background:'+(pc>=90?'#ff5a5f':pc>=75?'#ffb020':'#0a84ff')+'"></div></div>'}
 setTimeout(showUse,0);setInterval(showUse,3000);
+function later(f,blob,photo){var n=used(),vid=(f.type||'').indexOf('video')===0,url=URL.createObjectURL(f);
+ var s=panel('<div style="background:var(--fld);border-radius:16px;padding:14px;margin-bottom:10px">'+line('Today\u2019s file limit','Resets in '+resets())+'<div style="font-size:34px;font-weight:700">'+mb(Math.max(0,LIM-n))+' <small style="font-size:15px;color:var(--sub)">left</small></div><div style="height:10px;border-radius:9px;background:rgba(128,128,128,.3)"><div style="height:10px;border-radius:9px;width:'+Math.min(100,n/LIM*100)+'%;background:#ff5a5f"></div></div>'+line(mb(n)+' used','1 GB')+'</div><div style="display:flex;gap:12px;align-items:center;border:1px solid #ff5a5f;border-radius:16px;padding:12px;margin-bottom:10px">'+(vid?'<video muted playsinline src="'+url+'#t=0.1"':'<img src="'+url+'"')+' style="width:76px;height:58px;object-fit:cover;border-radius:10px">'+(vid?'</video>':'')+'<div><b class="fn"></b><div style="color:#ff5a5f">Too big for what\u2019s left today</div></div></div>'+(photo?'<button type="button" data-s="1" style="width:100%;margin-bottom:8px;'+UB+'background:#0a84ff;color:#fff">Send a smaller copy</button>':'')+'<button type="button" data-l="1" style="width:100%;'+UB+'">Send after reset</button>');
+ s.querySelector('.fn').textContent=f.name+' \u00b7 '+mb(blob.size);
+ var sm=s.querySelector('[data-s]');if(sm)sm.onclick=function(){s.parentNode.remove();loadImgFile(f).then(function(im){var k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){if(b.size>LIM-used())alert('Even a smaller copy is too big today.');else prepFile(new File([b],'small.jpg',{type:'image/jpeg'}))},'image/jpeg',0.7)})};
+ s.querySelector('[data-l]').onclick=function(){idbPut('later:'+TOPIC,f).then(function(){ls('xlater'+TOPIC,'1');s.parentNode.remove();alert('Saved. It sends after the reset, the next time this page is open.')})}}
+function flush(){if(ls('xlater'+TOPIC)!=='1')return;idbGet('later:'+TOPIC).then(function(f){if(f&&f.size<=LIM-used()){ls('xlater'+TOPIC,'0');prepFile(f)}})}
+setTimeout(flush,8000);setInterval(flush,60000);
 function actions(m){
  var old=document.getElementById('ctx');if(old&&old.parentNode)old.parentNode.removeChild(old);
  var ov=document.createElement('div');ov.id='ctx';
