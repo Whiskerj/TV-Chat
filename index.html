@@ -22,6 +22,7 @@
 html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);overscroll-behavior:none;font:17px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
 #app{position:fixed;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
 @supports (height:100dvh){#app{bottom:0;height:auto}}   /* v332: always the whole visible screen, even if iOS keeps an old shorter layout height */
+.row.thr{margin-top:2px}.row.thr .b::before{content:'\21A9\00a0';opacity:.65}
 .b.jumbo{background:none!important;padding:0 4px;font-size:46px;line-height:1.15}
 #jump{position:absolute;right:14px;bottom:86px;width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--bar);color:var(--tx);font-size:20px;display:none;align-items:center;justify-content:center;z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 #top{flex:none;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--bar);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;min-height:70px}
@@ -347,8 +348,8 @@ function paintStatus(){
  if(!KEY||!aes){el.textContent='';return}
  var tp=Object.keys(typers).map(function(k){return typers[k]}).filter(function(x){return x.u>now});
  if(tp.length){el.textContent=(tp.length>1?'Several people are':tp[0].n+' is')+' typing\u2026';return}
- if(online())el.innerHTML='<span class="dot on"></span>Online';
- else if(now<checkUntil)el.innerHTML='<span class="dot wait"></span>Checking\u2026';
+ if(online())el.innerHTML='<span class="dot on"></span>Online \u00B7 \uD83D\uDD12 Encrypted';
+ else if(now<checkUntil)el.innerHTML='<span class="dot wait"></span>Checking\u2026 \u00B7 \uD83D\uDD12 Encrypted';
  else el.innerHTML='<span class="dot"></span>Offline'+(tvSeen?' \u00B7 last seen '+(dayName(tvSeen)==='Today'?'':dayName(tvSeen)+' ')+stamp(tvSeen):'');
 }
 function setAvatar(el,photo,emoji,fallback){el.textContent='';if(photo){var i=document.createElement('img');i.src='data:image/jpeg;base64,'+photo;el.appendChild(i)}else el.textContent=emoji||fallback}
@@ -379,11 +380,11 @@ function render(){
  box.textContent='';var ecl=document.createElement('div');ecl.className='day';ecl.textContent='\uD83D\uDD12 Encrypted';box.appendChild(ecl);
  if(!list.length){var e=document.createElement('div');e.id='empty';e.textContent='Say hello. Your messages are scrambled on your phone and only your TV can read them.';box.appendChild(e);return}
  var lastDay='',prev='';
- var phot={};list.forEach(function(x){if(x.img||x.fi)phot[x.id]=1});var thr={},main=[];list.forEach(function(x){if(x.rp&&phot[x.rp]&&!x.un)(thr[x.rp]=thr[x.rp]||[]).push(x);else main.push(x)});var list2=[];main.forEach(function(x){list2.push(x);(thr[x.id]||[]).forEach(function(y){y.thr=1;list2.push(y)})});list=list2;
+ var has={};list.forEach(function(x){has[x.id]=1});var thr={},main=[];list.forEach(function(x){if(x.rp&&has[x.rp]&&x.rp!==x.id&&!x.un)(thr[x.rp]=thr[x.rp]||[]).push(x);else{x.thr=0;main.push(x)}});var list2=[],seen={};function addT(x,dp){if(seen[x.id]||dp>8)return;seen[x.id]=1;list2.push(x);(thr[x.id]||[]).forEach(function(y){y.thr=1;addT(y,dp+1)})}main.forEach(function(x){addT(x,0)});list.forEach(function(x){if(!seen[x.id])addT(x,0)});list=list2;   /* v346: every reply (text or photo) sits right under the message it answers */
  list.forEach(function(m){
   var dn=dayName(m.ts);if(dn!==lastDay){lastDay=dn;var dd=document.createElement('div');dd.className='day';dd.textContent=dn;box.appendChild(dd);prev=''}
   var isMe=m.d===DEV,fromTv=m.f==='tv';
-  var row=document.createElement('div');row.className='row '+(isMe?'me':'them');
+  var row=document.createElement('div');row.className='row '+(isMe?'me':'them')+(m.thr?' thr':'');
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
