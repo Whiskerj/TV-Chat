@@ -21,6 +21,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);overscroll-behavior:none;font:17px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
 #app{position:fixed;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+@supports (height:100dvh){#app{bottom:auto;height:100dvh}}   /* v332: always the whole visible screen, even if iOS keeps an old shorter layout height */
+.b.jumbo{background:none!important;padding:0 4px;font-size:46px;line-height:1.15}
+#jump{position:absolute;right:14px;bottom:86px;width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--bar);color:var(--tx);font-size:20px;display:none;align-items:center;justify-content:center;z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 #top{flex:none;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--bar);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;min-height:70px}
 #who{display:flex;flex-direction:column;align-items:center;max-width:62%}
 #av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);overflow:hidden;color:#fff}
@@ -54,7 +57,7 @@ html,body{margin:0;padding:0;height:100%;background:var(--bar);color:var(--tx);o
 #srch{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 17px);width:38px;height:38px;border-radius:50%;border:0;background:var(--fld);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}#srch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .rc{font-size:11px;color:var(--sub);margin:3px 8px 0}.rc.bad{color:var(--bad);font-weight:600}
 .tm{font-size:11px;color:var(--sub);margin:3px 8px 0}
-#bar{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}
+#bar{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:8px 10px max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));display:flex;gap:8px;align-items:flex-end}
 #bar.kb{padding-bottom:8px}
 #t{flex:1;resize:none;border:1px solid var(--line);background:var(--in);color:var(--tx);border-radius:19px;padding:8px 14px;font:inherit;font-size:17px;line-height:1.25;max-height:120px;height:38px;outline:none;-webkit-appearance:none}
 #s{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;opacity:.35;padding:0;font-size:0}
@@ -118,6 +121,13 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
       <input class="fld" id="emo" placeholder="Or tap here and pick any emoji" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <div class="small">Your photo or emoji shows on the TV next to your name. Tap the field, then switch to your emoji keyboard.</div>
     </div>
+    <div class="lab">Notifications</div>
+    <div class="grp">
+      <div class="it"><span>Notifications</span><span id="ntst" style="color:var(--sub)">Off</span></div>
+      <div class="it"><span>Sound for new messages</span><button class="tog" id="snd" type="button" aria-label="Sound"></button></div>
+    </div>
+    <div class="grp" style="padding:10px 14px"><button class="btn sec" id="ntf" type="button" style="margin:0">Turn on notifications</button>
+      <div class="small" id="ntfhelp" style="margin:8px 0 0">Alerts arrive even when this app is closed. They only say "New message", never the text.</div></div>
     <div class="lab">The TV</div>
     <div class="grp" style="padding:10px 14px"><input class="fld" id="tn" placeholder="Name of the TV" maxlength="20" autocomplete="off" style="margin:0"></div>
     <div class="lab">Look</div>
@@ -140,11 +150,6 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
       <div class="it"><span>Recently Deleted</span><span id="binN" style="color:var(--sub)"></span></div>
     </div>
     <div id="binBox" style="display:none"><button class="btn sec" id="recov" type="button">Recover all</button><button class="btn bad" id="binDel" type="button">Delete all now</button></div>
-    <div class="lab">Notifications</div>
-    <div class="grp" style="padding:10px 14px"><div class="small" style="margin:0 0 8px">To get a notification when the app is closed: install the free <b>ntfy</b> app from the App Store, then tap the button below. The notification only says "New message", never the text.</div>
-      <button class="btn sec" id="ntf" type="button" style="margin:0 0 8px">Get notifications</button>
-      <div class="small" id="ntfhelp" style="display:none;margin:0 0 8px"></div>
-      <button class="btn sec" id="ntc" type="button" style="margin:0">Copy the notification name</button></div>
     <div class="lab">Big files</div>
     <div class="grp" style="padding:10px 14px"><div class="small" style="margin:0 0 8px">Your own file relay carries pictures, GIFs and videos up to 60 MB. Paste the relay password once. Without it, files use the small free relay.</div>
       <input class="fld" id="rtok" type="password" autocomplete="off" placeholder="Relay password" style="margin:0 0 8px">
@@ -207,13 +212,25 @@ if(window.matchMedia){try{matchMedia('(prefers-color-scheme: light)').addEventLi
 
 /* ---- fill the whole screen, also with the keyboard open (no strip at the bottom) ---- */
 var app=$('app');
-function fit(){var v=window.visualViewport;if(v){app.style.bottom='auto';app.style.height=v.height+'px';app.style.top=v.offsetTop+'px'}window.scrollTo(0,0)}
+function fit(){var v=window.visualViewport,full=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0,screen&&screen.height||0);
+ var kbUp=!!(v&&document.activeElement&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&v.height<full-120);
+ if(v&&kbUp){app.style.bottom='auto';app.style.height=v.height+'px';app.style.top=v.offsetTop+'px';$('bar').className='kb'}
+ else{app.style.top='0';app.style.bottom='';app.style.height='';$('bar').className=''}   /* v330 v332: keyboard closed = the bar sits right on the bottom edge (the height comes from the CSS) */
+ window.scrollTo(0,0)}
 if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}
 window.addEventListener('orientationchange',function(){setTimeout(fit,300)});
-t.addEventListener('focus',function(){$('bar').className='kb';setTimeout(function(){fit();box.scrollTop=box.scrollHeight},250)});
-t.addEventListener('blur',function(){$('bar').className='';setTimeout(function(){fit()},150)});
+t.addEventListener('focus',function(){$('bar').className='kb';setTimeout(function(){fit();box.scrollTop=box.scrollHeight},120);setTimeout(function(){fit();box.scrollTop=box.scrollHeight},400)});
+t.addEventListener('blur',function(){$('bar').className='';setTimeout(fit,60);setTimeout(fit,350);setTimeout(fit,800)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(fit,200)});window.addEventListener('pageshow',function(){setTimeout(fit,200)});
 document.addEventListener('touchmove',function(e){if(!e.target.closest('#msgs,.sheet'))e.preventDefault()},{passive:false});
 
+/* v332: like iMessage: one to three emoji on their own are shown big without a bubble */
+function jumbo(x){try{var s=String(x||'').replace(/\s+/g,'');if(!s||s.length>40)return false;return /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*){1,3}$/u.test(s)}catch(e){return false}}
+/* v332: an arrow to jump back to the newest message after scrolling up */
+var jb=document.createElement('button');jb.id='jump';jb.type='button';jb.setAttribute('aria-label','Jump to latest');jb.textContent='\u2193';app.appendChild(jb);
+function jumpShow(){jb.style.display=(box.scrollHeight-box.scrollTop-box.clientHeight>320&&box.style.display!=='none')?'flex':'none'}
+box.addEventListener('scroll',jumpShow,{passive:true});
+jb.addEventListener('click',function(){try{box.scrollTo({top:box.scrollHeight,behavior:'smooth'})}catch(e){box.scrollTop=box.scrollHeight}jb.style.display='none'});
 var FTOPIC='';
 async function init(){
  var kb=await subtle.digest('SHA-256',enc.encode('enc:'+KEY));
@@ -365,7 +382,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qm=m.rp&&H[m.rp],qd;if(qm&&!qm.un&&(qm.img||qm.fi)){if(qm.img){qd=document.createElement('img');qd.src=qm.img}else qd=fileImg(qm);qd.classList.add('qi')}else{qd=document.createElement('div');qd.className='q';qd.textContent=m.rq}b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qm=m.rp&&H[m.rp],qd;if(qm&&!qm.un&&(qm.img||qm.fi)){if(qm.img){qd=document.createElement('img');qd.src=qm.img}else qd=fileImg(qm);qd.classList.add('qi')}else{qd=document.createElement('div');qd.className='q';qd.textContent=m.rq}b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}if(!m.un&&!m.img&&!m.fi&&!m.rq&&jumbo(m.x))b.className+=' jumbo';wire(b,m);
   row.appendChild(b);
   var rxe=[m.rx,m.my].filter(function(z){return z}).map(rxOf).join('');if(rxe&&!m.un){row.className+=' hasrx';var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
@@ -471,7 +488,7 @@ function got(o,ntime){
   var old=H[o.id];
   if(old){if(old.st<1)old.st=1;if(old.d===DEV&&o.un)old.un=1}
   else{H[o.id]={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:o.x.slice(0,2000),ts:+o.ts||ntime,st:o.d===DEV?1:0,rp:String(o.rp||'').slice(0,40),rq:String(o.rq||'').slice(0,90)};delete typers[o.d||'tv'];
-   if(o.f==='tv'){fire(env('d',{ref:o.id}));if(!document.hidden&&S.rr)fire(env('r',{ref:o.id}));else if(document.hidden)H[o.id].unr=1}}
+   if(o.f==='tv'){if(S.snd&&!document.hidden&&!firstLoad&&nowSec()-(+o.ts||ntime)<60)ding();fire(env('d',{ref:o.id}));if(!document.hidden&&S.rr)fire(env('r',{ref:o.id}));else if(document.hidden)H[o.id].unr=1}}
  }else if(o.t==='x'&&o.f==='tv'&&o.ref){var hm=H[o.ref];if(hm&&hm.d===DEV)hm.rx=rxOf(o.e)}
  else if(o.t==='e'&&o.f==='tv'&&o.ref&&typeof o.x==='string'){var em2=H[o.ref];if(em2&&em2.d!==DEV&&!em2.un){em2.x=o.x.slice(0,2000);em2.ed=1}}
  else if(o.t==='u'&&o.f==='tv'&&o.ref){var um=H[o.ref];if(um&&um.d!==DEV){um.un=1;um.x=''}}
@@ -528,7 +545,7 @@ function paintSheet(){
  setAvatar($('pv'),PH,EMO,(me||'?').slice(0,1).toUpperCase());
  Array.prototype.forEach.call($('seg').children,function(b){b.className=b.getAttribute('data-v')===S.theme?'on':''});
  Array.prototype.forEach.call($('bgs').children,function(b){b.className=(+b.getAttribute('data-v'))===S.bg?'on':''});
- $('rr').className='tog'+(S.rr?' on':'');$('keep').value=String(S.keep);$('binN').textContent=BIN().length;
+ $('rr').className='tog'+(S.rr?' on':'');$('snd').className='tog'+(S.snd?' on':'');$('keep').value=String(S.keep);$('binN').textContent=BIN().length;
  var ib=$('icons');ib.textContent='';['glass','green','blue','teal'].forEach(function(st){var im=document.createElement('img');im.src='icons/'+st+'-'+effTheme()+'-180.png';im.alt=st;if(S.icon===st)im.className='on';im.onclick=function(){S.icon=st;ls('xicon',st);applyLook();paintSheet()};ib.appendChild(im)});
 }
 function sheet(first){
@@ -552,14 +569,16 @@ $('file').onchange=function(){
 };
 Array.prototype.forEach.call($('seg').children,function(b){b.onclick=function(){S.theme=b.getAttribute('data-v');ls('xtheme',S.theme);applyLook();paintSheet()}});
 Array.prototype.forEach.call($('bgs').children,function(b){b.onclick=function(){S.bg=+b.getAttribute('data-v');ls('xbg',String(S.bg));applyLook();paintSheet()}});
+S.snd=ls('xsnd')!=='0';$('snd').onclick=function(){S.snd=!S.snd;ls('xsnd',S.snd?'1':'0');paintSheet();if(S.snd)ding()};
+function ding(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var x=ding.c||(ding.c=new C());if(x.state==='suspended')x.resume();var o=x.createOscillator(),g=x.createGain(),n=x.currentTime;o.type='sine';o.frequency.setValueAtTime(880,n);o.frequency.exponentialRampToValueAtTime(1320,n+0.12);g.gain.setValueAtTime(0.0001,n);g.gain.exponentialRampToValueAtTime(0.25,n+0.02);g.gain.exponentialRampToValueAtTime(0.0001,n+0.35);o.connect(g);g.connect(x.destination);o.start(n);o.stop(n+0.4)}catch(e){}}
 $('rr').onclick=function(){S.rr=!S.rr;ls('xrr',S.rr?'1':'0');paintSheet()};
 $('keep').onchange=function(){S.keep=+this.value;ls('xkeep',String(S.keep));prune();render()};
 $('binN').parentNode.onclick=function(){var n=BIN().length;$('binBox').style.display=$('binBox').style.display==='none'&&n?'block':'none'};
 $('recov').onclick=function(){BIN().forEach(function(x){if(!H[x.m.id]){H[x.m.id]=x.m;var a=DEL().filter(function(i){return i!==x.m.id});ls('xdel'+TOPIC,JSON.stringify(a))}});ls('xbin'+TOPIC,'[]');save();render();paintSheet();$('binBox').style.display='none'};
 $('binDel').onclick=function(){ls('xbin'+TOPIC,'[]');paintSheet();$('binBox').style.display='none'};
 $('rtok').value=relayTok();$('rtoks').onclick=function(){var v=$('rtok').value.trim();ls('rtok',v||null);$('rtoks').textContent=v?'Saved':'Removed';setTimeout(function(){$('rtoks').textContent='Save relay password'},1500)};
-$('ntf').onclick=function(){if(!NTOPIC)return;var base=NTFY.replace(/\/$/,'');try{navigator.clipboard.writeText(NTOPIC)}catch(e){}var hp=$('ntfhelp');if(hp){hp.textContent='The ntfy page opened. Tap Subscribe there. To get alerts while this app is closed: in Safari tap Share, then Add to Home Screen, and allow notifications (iPhone with iOS 16.4 or newer). Or use the free ntfy app and subscribe to this name (copied): '+NTOPIC;hp.style.display='block'}window.open(base+'/'+NTOPIC,'_blank')};
-$('ntc').onclick=function(){var b=this;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(NTOPIC).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy the notification name'},1800)},function(){prompt('Copy this name',NTOPIC)})}else{try{prompt('Copy this name',NTOPIC)}catch(e){}}};
+if(0)$('ntf').onclick=function(){if(!NTOPIC)return;var base=NTFY.replace(/\/$/,'');try{navigator.clipboard.writeText(NTOPIC)}catch(e){}var hp=$('ntfhelp');if(hp){hp.textContent='The ntfy page opened. Tap Subscribe there. To get alerts while this app is closed: in Safari tap Share, then Add to Home Screen, and allow notifications (iPhone with iOS 16.4 or newer). Or use the free ntfy app and subscribe to this name (copied): '+NTOPIC;hp.style.display='block'}window.open(base+'/'+NTOPIC,'_blank')};
+if($('ntc'))$('ntc').onclick=function(){var b=this;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(NTOPIC).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy the notification name'},1800)},function(){prompt('Copy this name',NTOPIC)})}else{try{prompt('Copy this name',NTOPIC)}catch(e){}}};
 $('copy').onclick=function(){var l=linkNow(),b=this;function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy my private link'},1800)}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(l).then(done,function(){prompt('Copy this link',l)})}else{try{prompt('Copy this link',l)}catch(e){}}};
 $('clr').onclick=function(){if($('clr').getAttribute('data-s')!=='1'){$('clr').setAttribute('data-s','1');$('clr').textContent='Tap again to clear';return}
@@ -634,6 +653,23 @@ applyLook();title();
  load();render();
  if(!me)sheet(true);else{begin()}
  setTimeout(fit,100);
+})();
+(function(){var btn=document.getElementById('ntf');if(!btn)return;
+function key(s){s=atob(s.replace(/-/g,'+').replace(/_/g,'/'));var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function clear(){try{navigator.clearAppBadge&&navigator.clearAppBadge();caches.open('badge').then(function(c){c.delete('/n')})}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)clear()});clear();
+btn.textContent='Turn on notifications';
+btn.onclick=async function(){try{
+ if(!('PushManager' in window)){alert('Open this from the Home Screen icon (iOS 16.4 or newer).');return}
+ if(await Notification.requestPermission()!=='granted'){alert('Notifications were not allowed.');return}
+ await navigator.serviceWorker.register('sw.js');var reg=await navigator.serviceWorker.ready;
+ var sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key('BKQS7MUK_gnGsgDy2pOD9WBCIkMagJZedPv_R7KeWBEFND_8XG1Zg8E5A4YmCjBe3lEtp5IxwKmvJpkrplE6rQA')});
+ await fire({t:'ps',id:'ps'+Date.now(),f:'ph',d:DEV,ep:sub.endpoint,ts:Math.floor(Date.now()/1000)});
+ btn.textContent='Notifications on';paintNt(true)}catch(e){alert('Could not turn on: '+e.message)}};
+function paintNt(on){var s=document.getElementById('ntst');if(s)s.textContent=on?'On':'Off';if(on)btn.textContent='Notifications on'}
+(async function(){try{if(!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;var reg=await navigator.serviceWorker.getRegistration();var sb=reg&&await reg.pushManager.getSubscription();if(!sb)return;paintNt(true);
+ for(var w=0;w<40&&!aes;w++)await new Promise(function(r){setTimeout(r,500)});
+ var k='ps330'+TOPIC;if(aes&&!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');await fire({t:'ps',id:'ps'+Date.now(),f:'ph',d:DEV,ep:sb.endpoint,ts:Math.floor(Date.now()/1000)})}}catch(e){}})();
 })();
 })();
 </script>
