@@ -379,6 +379,7 @@ function render(){
  box.textContent='';var ecl=document.createElement('div');ecl.className='day';ecl.textContent='\uD83D\uDD12 Encrypted';box.appendChild(ecl);
  if(!list.length){var e=document.createElement('div');e.id='empty';e.textContent='Say hello. Your messages are scrambled on your phone and only your TV can read them.';box.appendChild(e);return}
  var lastDay='',prev='';
+ var phot={};list.forEach(function(x){if(x.img||x.fi)phot[x.id]=1});var thr={},main=[];list.forEach(function(x){if(x.rp&&phot[x.rp]&&!x.un)(thr[x.rp]=thr[x.rp]||[]).push(x);else main.push(x)});var list2=[];main.forEach(function(x){list2.push(x);(thr[x.id]||[]).forEach(function(y){y.thr=1;list2.push(y)})});list=list2;
  list.forEach(function(m){
   var dn=dayName(m.ts);if(dn!==lastDay){lastDay=dn;var dd=document.createElement('div');dd.className='day';dd.textContent=dn;box.appendChild(dd);prev=''}
   var isMe=m.d===DEV,fromTv=m.f==='tv';
@@ -386,7 +387,7 @@ function render(){
   var who=fromTv?TVNAME:(m.n||'Someone');
   if(!isMe&&!fromTv&&who!==prev){var w=document.createElement('div');w.className='who';w.textContent=who;row.appendChild(w)}
   prev=isMe?'':who;
-  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq){var qm=m.rp&&H[m.rp],qd;if(false){if(qm.img){qd=document.createElement('img');qd.src=qm.img}else qd=fileImg(qm);qd.classList.add('qi')}else{qd=document.createElement('div');qd.className='q';qd.textContent=(qm&&!qm.un&&(qm.img||qm.fi))?'\u21A9 Photo':m.rq}b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}if(!m.un&&!m.img&&!m.fi&&!m.rq&&jumbo(m.x))b.className+=' jumbo';wire(b,m);
+  var b=document.createElement('div');b.className='b'+(m.st===-1&&isMe?' fail':'');if(m.un){b.className+=' un';b.textContent=isMe?'You unsent a message':who+' unsent a message'}else{if(m.rq&&!m.thr){var qm=m.rp&&H[m.rp],qd;if(false){if(qm.img){qd=document.createElement('img');qd.src=qm.img}else qd=fileImg(qm);qd.classList.add('qi')}else{qd=document.createElement('div');qd.className='q';qd.textContent=(qm&&!qm.un&&(qm.img||qm.fi))?'\u21A9 Photo':m.rq}b.appendChild(qd)}if(m.img){var im=document.createElement('img');im.className='pimg';im.src=m.img;b.appendChild(im)}else if(m.fi){b.appendChild(fileImg(m))}else fillText(b,m.x+(m.ed?'  (edited)':''))}if(!m.un&&!m.img&&!m.fi&&!m.rq&&jumbo(m.x))b.className+=' jumbo';wire(b,m);
   row.appendChild(b);
   var rxe=[m.rx,m.my].filter(function(z){return z}).map(rxOf).join('');if(rxe&&!m.un){row.className+=' hasrx';var rxd=document.createElement('div');rxd.className='rx';rxd.textContent=rxe;row.appendChild(rxd)}
   if(isMe&&(m===mine||m.st===-1||m.show)){var r=rcText(m);if(r[0]){var rc=document.createElement('div');rc.className='rc'+(r[1]?' bad':'');rc.textContent=r[0];if(m.st===-1)rc.onclick=function(){resend(m)};row.appendChild(rc)}}
@@ -682,6 +683,21 @@ function paintNt(on){var s=document.getElementById('ntst');if(s)s.textContent=on
 (async function(){try{if(!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;var reg=await navigator.serviceWorker.getRegistration();var sb=reg&&await reg.pushManager.getSubscription();if(!sb)return;paintNt(true);
  for(var w=0;w<40&&!aes;w++)await new Promise(function(r){setTimeout(r,500)});
  var k='ps330'+TOPIC;if(aes&&!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');await fire({t:'ps',id:'ps'+Date.now(),f:'ph',d:DEV,ep:sb.endpoint,ts:Math.floor(Date.now()/1000)})}}catch(e){}})();
+})();
+/* v345: one phone app, several TVs: switch in Settings */
+(function(){
+ function list(){try{return JSON.parse(ls('xtvs')||'[]')}catch(e){return[]}}
+ function save(l){ls('xtvs',JSON.stringify(l))}
+ if(KEY){var l=list(),f=l.filter(function(x){return x.k===KEY})[0];if(f)f.n=TVNAME;else l.push({k:KEY,n:TVNAME});save(l)}
+ function go(x){ls('xk',x.k);ls('xtv',x.n);ls('xtv_set','1');location.hash='#k='+x.k+'&n='+encodeURIComponent(x.n);location.reload()}
+ function btn(t){var b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bar);color:var(--tx);font:inherit;text-align:left';return b}
+ function build(hub){var d=document.createElement('div');d.style.cssText='margin:14px 0;display:flex;flex-direction:column;gap:8px';
+  var t=document.createElement('div');t.textContent='My TVs';t.style.cssText='font-weight:600;opacity:.7;font-size:14px';d.appendChild(t);
+  list().forEach(function(x){var b=btn(x.n+(x.k===KEY?'  \u2713':''));b.onclick=function(){if(x.k!==KEY)go(x)};d.appendChild(b)});
+  if(!hub){var a=btn('+ Add another TV');a.onclick=function(){ls('xk',null);location.hash='';location.reload()};d.appendChild(a)}
+  return d}
+ var c=$('clr');if(c&&c.parentNode)c.parentNode.insertBefore(build(false),c);
+ var p=$('paste');if(p&&p.parentNode&&list().length)p.parentNode.appendChild(build(true));
 })();
 })();
 </script>
