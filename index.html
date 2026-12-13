@@ -925,6 +925,15 @@ var d1=drawNpe;drawNpe=function(){d1.apply(this,arguments);try{
  ps.textContent='Background: '+ANGN[p.a|0]+'  \u00B7  Name color: '+COLN[p.c|0]+'  \u00B7  Name size: '+SIZN[p.s|0];
 }catch(e){}};
 }catch(e){}})();
+/* v357: search your TVs in the Messages list */
+(function(){try{
+var sc=document.querySelector('.v8sc');if(!sc)return;
+var q=document.createElement('input');q.className='v8in';q.placeholder='Search';q.autocomplete='off';q.autocapitalize='off';q.setAttribute('enterkeyhint','search');q.style.cssText='margin:6px 14px;width:calc(100% - 28px);flex:none';
+sc.insertBefore(q,sc.firstChild);
+function filt(){try{var v=q.value.trim().toLowerCase();var pr=$('v8p');if(pr)pr.style.display=v?'none':(pr.children.length?'flex':'none');Array.prototype.forEach.call($('v8r').children,function(r){r.style.display=(!v||r.textContent.toLowerCase().indexOf(v)>=0)?'':'none'})}catch(e){}}
+q.oninput=filt;
+var d2=drawList;drawList=function(){d2.apply(this,arguments);if(mode!=='list'){q.style.display='none'}else{q.style.display=''}filt()};
+}catch(e){}})();
 })();
 </script>
 </body>
