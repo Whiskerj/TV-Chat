@@ -88,6 +88,20 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 .b .qi,.b .qi img{display:block;max-width:110px;max-height:110px;border-radius:12px;opacity:.75;margin:0 0 6px}
 .b .q{border-left:0;padding:5px 10px;border-radius:12px;background:rgba(127,127,127,.18)}
 </style>
+<style>
+#st{flex-direction:column!important;gap:1px!important;text-align:center}.ol{position:relative}.ol .dot{position:absolute;left:-12px;top:.35em}
+.rx{top:-12px!important;font-size:13px!important;height:22px!important;min-width:22px!important;padding:0 5px!important}.me .rx{left:-8px!important;right:auto!important}.them .rx{right:-8px!important;left:auto!important}.row.hasrx{margin-top:16px!important}
+.b:has(>.pimg:only-child){padding:0!important;background:none!important;overflow:hidden}.b>.pimg:only-child{display:block;margin:0;border-radius:18px}
+.rl{font-size:11px;opacity:.65;border-left:2px solid currentColor;padding-left:6px;margin-bottom:3px}
+#bar{border-top:0!important}
+.grp{border-radius:16px}
+.sw{display:flex;gap:10px;flex-wrap:wrap;padding:10px 14px}.sw b{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}.sw b.on{border-color:var(--tx)}
+#mic,#vrec button{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--fld);color:var(--tx);font-size:18px;padding:0}
+#vrec{display:none;align-items:center;gap:10px;padding:8px 10px max(8px,calc(env(safe-area-inset-bottom,0px) - 20px));background:var(--bar)}#vrec.on{display:flex}#vrec.on+#bar{display:none}
+#vw{flex:1;display:flex;align-items:center;gap:2px;height:32px;overflow:hidden;justify-content:flex-end}#vw i{flex:none;width:3px;border-radius:2px;background:#ff453a}
+#vrec #vsend{background:var(--me);color:#fff}
+.vm{display:flex;align-items:center;gap:8px;min-width:170px}.vm button{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:inherit}.vm .tr{flex:1;height:4px;border-radius:2px;background:rgba(127,127,127,.45)}.vm .tr u{display:block;height:4px;width:0;border-radius:2px;background:currentColor}.vm small{font-size:12px}
+</style>
 </head>
 <body>
 <div id="app">
@@ -314,13 +328,13 @@ async function sendFile(m,blob){
    if(!url)throw new Error(err||'upload failed');urls.push(url)}
   m.us=urls;m.u=urls[0]}}
  catch(e){m.st=-1;reason=/401/.test(String(e&&e.message||e))?'The relay password in Settings is wrong.':/413/.test(String(e&&e.message||e))?(relayTok()?'That file piece was too big for the relay.':'The free message relay is full for your Wi-Fi right now. Add your relay password in Settings, or wait a few hours.'):'The file could not be uploaded ('+String(e&&e.message||e).slice(0,60)+')';save();render();return}
- var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:urls[0],us:urls,k:m.k,sz:m.sz,x:m.x}),code=-1;
+ var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:urls[0],us:urls,k:m.k,sz:m.sz,x:m.x,vm:m.vm}),code=-1;
  for(var i=0;i<4;i++){code=await pushRaw(body);if(code===200)break;await sleep(code===429?4000:700*(i+1))}
  if(code===200){if(m.st<1)m.st=1;reason=''}else{m.st=-1;reason=code===429?'The message relay is busy, wait a minute':(code===-1?'No connection':'The relay refused ('+code+')')}
  save();render()}
 async function recvFile(o,ntime){
  var kind=String(o.k||'jpg');if(kind!=='gif'&&kind!=='jpg'&&!VK[kind])kind='jpg';
- var vid=isVid(kind),m={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:vid?'\uD83C\uDFAC Video':(kind==='gif'?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,ts:+o.ts||ntime,st:o.d===DEV?1:0};
+ var vid=isVid(kind),m={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:vid?'\uD83C\uDFAC Video':(kind==='gif'?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,vm:+o.vm||0,ts:+o.ts||ntime,st:o.d===DEV?1:0};
  H[o.id]=m;
  try{var us=Array.isArray(o.us)&&o.us.length?o.us.slice(0,6):[o.u],parts=[];
   for(var i=0;i<us.length;i++){if(!okFileUrl(us[i]))throw new Error('link');var r=await fetch(us[i]);if(!r.ok)throw new Error('gone');parts.push(await unsealBytes(await r.arrayBuffer()))}
@@ -348,8 +362,8 @@ function paintStatus(){
  if(!KEY||!aes){el.textContent='';return}
  var tp=Object.keys(typers).map(function(k){return typers[k]}).filter(function(x){return x.u>now});
  if(tp.length){el.textContent=(tp.length>1?'Several people are':tp[0].n+' is')+' typing\u2026';return}
- if(online())el.innerHTML='<span class="dot on"></span>Online<br>\uD83D\uDD12 Encrypted';
- else if(now<checkUntil)el.innerHTML='<span class="dot wait"></span>Checking\u2026 \u00B7 \uD83D\uDD12 Encrypted';
+ if(online())el.innerHTML='<span class="ol"><span class="dot on"></span>Online</span><span>\uD83D\uDD12 Encrypted</span>';
+ else if(now<checkUntil)el.innerHTML='<span class="ol"><span class="dot wait"></span>Checking\u2026</span><span>\uD83D\uDD12 Encrypted</span>';
  else el.innerHTML='<span class="dot"></span>Offline'+(tvSeen?' \u00B7 last seen '+(dayName(tvSeen)==='Today'?'':dayName(tvSeen)+' ')+stamp(tvSeen):'');
 }
 function setAvatar(el,photo,emoji,fallback){el.textContent='';if(photo){var i=document.createElement('img');i.src='data:image/jpeg;base64,'+photo;el.appendChild(i)}else el.textContent=emoji||fallback}
@@ -934,6 +948,53 @@ function filt(){try{var v=q.value.trim().toLowerCase();var pr=$('v8p');if(pr)pr.
 q.oninput=filt;
 var d2=drawList;drawList=function(){d2.apply(this,arguments);if(mode!=='list'){q.style.display='none'}else{q.style.display=''}filt()};
 }catch(e){}})();
+
+/* v358 phone: voice memos, tidier replies, looks */
+var fill0=fillText;fillText=function(b,s){s=String(s);if(s.charAt(0)==='\u21A9'){s=s.replace(/^\u21A9\uFE0F?\s*/,'');var r=document.createElement('div');r.className='rl';r.textContent='Reply';b.appendChild(r)}fill0(b,s)};
+function mmss(n){n=Math.round(n);return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
+var img0=fileImg,playing=null;
+fileImg=function(m){if(!m.vm){var e=img0(m);e.setAttribute('decoding','async');return e}
+ var d=document.createElement('div');d.className='vm';d.innerHTML='<button type="button">\u25B6</button><span class="tr"><u></u></span><small>'+mmss(m.vm)+'</small>';
+ var bt=d.firstChild,u=d.querySelector('u'),au=null;['touchstart','mousedown'].forEach(function(n){bt.addEventListener(n,function(e){e.stopPropagation()},{passive:true})});
+ var src=null;idbGet(TOPIC+':'+m.id).then(function(b){if(b)src=URL.createObjectURL(new Blob([b],{type:m.k==='webm'?'audio/webm':'audio/mp4'}))});
+ bt.onclick=function(e){e.stopPropagation();if(!src)return;if(!au){au=new Audio(src);au.ontimeupdate=function(){u.style.width=Math.min(100,au.currentTime/m.vm*100)+'%'};au.onpause=function(){bt.textContent='\u25B6'};au.onplay=function(){bt.textContent='\u275A\u275A'}}
+  if(au.paused){if(playing&&playing!==au)playing.pause();playing=au;au.play()}else au.pause()};
+ return d};
+var mic=document.createElement('button');mic.id='mic';mic.type='button';mic.setAttribute('aria-label','Record voice memo');mic.textContent='\uD83C\uDFA4';
+var bar=$('bar');bar.insertBefore(mic,bar.lastElementChild);
+var vr=document.createElement('div');vr.id='vrec';vr.innerHTML='<button type="button" id="vx" aria-label="Cancel">\u2715</button><div id="vw"></div><span id="vt">0:00</span><button type="button" id="vsend" aria-label="Send voice memo">\u2191</button>';
+bar.parentNode.insertBefore(vr,bar);
+var mr=null,chunks=[],t0=0,tick=null,actx=null,keep=false,busy=false;
+function vstop(send){keep=send;if(mr&&mr.state!=='inactive')mr.stop()}
+mic.onclick=async function(){if(!me){sheet(true);return}if(busy)return;busy=true;var st;
+ try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){busy=false;alert('Allow the microphone for this page to send voice memos.');return}
+ var type=window.MediaRecorder&&MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'';
+ try{mr=new MediaRecorder(st,type?{mimeType:type,audioBitsPerSecond:48000}:{})}catch(e){busy=false;st.getTracks().forEach(function(x){x.stop()});alert('This phone cannot record here.');return}
+ chunks=[];t0=Date.now();keep=false;$('vw').textContent='';vr.className='on';var an=null,buf=new Uint8Array(128);
+ try{actx=new (window.AudioContext||window.webkitAudioContext)();actx.resume();an=actx.createAnalyser();an.fftSize=256;actx.createMediaStreamSource(st).connect(an)}catch(e){}
+ tick=setInterval(function(){var v=0;if(an){an.getByteTimeDomainData(buf);for(var i=0;i<128;i++)v=Math.max(v,Math.abs(buf[i]-128))}var x=document.createElement('i');x.style.height=Math.min(30,4+v/2)+'px';var w=$('vw');w.appendChild(x);if(w.children.length>80)w.removeChild(w.firstChild);var s=(Date.now()-t0)/1000;$('vt').textContent=mmss(s);if(s>=120)vstop(true)},100);
+ mr.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
+ mr.onstop=async function(){clearInterval(tick);st.getTracks().forEach(function(x){x.stop()});if(actx)actx.close();vr.className='';busy=false;
+  var secs=Math.max(1,Math.round((Date.now()-t0)/1000));if(!keep)return;
+  var kind=/webm/.test(mr.mimeType)?'webm':'mp4',blob=new Blob(chunks,{type:'audio/'+kind});if(!blob.size)return;
+  if(blob.size>LIM-used()){alert('Too big for what is left today.');return}
+  var o={id:rid(),f:'p',d:DEV,n:me,x:'\uD83C\uDFA4 Voice message',fi:1,k:kind,vm:secs,sz:blob.size,ts:nowSec(),st:0};use(o.id,blob.size,'p');
+  try{await idbPut(TOPIC+':'+o.id,blob)}catch(e){alert('This browser cannot keep this file.');return}
+  H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)};
+ mr.start()};
+$('vx').onclick=function(){vstop(false)};$('vsend').onclick=function(){vstop(true)};
+document.addEventListener('visibilitychange',function(){if(document.hidden)vstop(false)});
+/* looks: bubble colour, wallpaper; storage lives in Settings */
+var labs=[].slice.call(document.querySelectorAll('#sheetBox .lab'));
+function lab(n){return labs.filter(function(l){return l.textContent===n})[0]}
+function swatch(title,key,list,apply){var h=document.createElement('div');h.className='sw';h.setAttribute('aria-label',title);
+ var head=document.createElement('div');head.style.width='100%';head.textContent=title;h.appendChild(head);
+ list.forEach(function(c,i){var b=document.createElement('b');b.style.background=c||'var(--bg)';if((+ls(key)||0)===i)b.className='on';b.onclick=function(){ls(key,String(i));[].forEach.call(h.querySelectorAll('b'),function(x){x.className=''});b.className='on';apply(c)};h.appendChild(b)});
+ apply(list[+ls(key)||0]);var g=lab('Look');if(g&&g.nextElementSibling)g.nextElementSibling.appendChild(h)}
+swatch('Bubble color','xbub',['#0a84ff','#30a14e','#8b5cf6','#e0457b','#d97706'],function(c){document.documentElement.style.setProperty('--me',c)});
+swatch('Chat wallpaper','xwall',['','linear-gradient(160deg,#12355b,#0b1220)','linear-gradient(160deg,#3b1f4f,#0b1220)','linear-gradient(160deg,#0f3d33,#0b1220)'],function(c){var x=$('msgs');x.style.backgroundImage=c||'';x.style.color=c?'#fff':''});
+var ml=lab('Messages');if(ml){var sl=document.createElement('div');sl.className='lab';sl.textContent='Storage';var sg=document.createElement('div');sg.className='grp';sg.appendChild($('use'));ml.parentNode.insertBefore(sl,ml);ml.parentNode.insertBefore(sg,ml);showUse()}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
 </body>

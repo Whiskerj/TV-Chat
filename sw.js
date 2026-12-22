@@ -5,3 +5,5 @@ self.addEventListener('push',function(e){e.waitUntil((async function(){
  await self.registration.showNotification('TV',{body:n>1?n+' new messages':'New message',tag:'tv',silent:q});
 })())});
 self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(clients.openWindow('./'))});
+/* open instantly from the saved copy, refresh it for next time */
+self.addEventListener('fetch',function(e){if(e.request.mode!=='navigate')return;e.respondWith(caches.open('page1').then(function(c){return c.match('./',{ignoreSearch:true}).then(function(hit){var net=fetch(e.request).then(function(r){if(r.ok)c.put('./',r.clone());return r});if(hit){e.waitUntil(net.catch(function(){}));return hit}return net})}))});
