@@ -102,6 +102,12 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 #vrec #vsend{background:var(--me);color:#fff}
 .vm{display:flex;align-items:center;gap:8px;min-width:170px}.vm button{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:inherit}.vm .tr{flex:1;height:4px;border-radius:2px;background:rgba(127,127,127,.45)}.vm .tr u{display:block;height:4px;width:0;border-radius:2px;background:currentColor}.vm small{font-size:12px}
 </style>
+<style>
+#ok{display:none}#sheet.first #ok{display:block}
+.grab{width:42px;height:5px;border-radius:3px;background:rgba(127,127,127,.5);margin:0 auto 10px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translate(-50%,20px);opacity:0;transition:.25s;background:rgba(30,30,34,.92);color:#fff;padding:10px 18px;border-radius:20px;font-weight:600;z-index:20;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
+.sheet{transition:transform .2s}
+</style>
 </head>
 <body>
 <div id="app">
@@ -391,7 +397,7 @@ function render(){
  if(srchQ){var qq=srchQ.toLowerCase();list=list.filter(function(m){return !m.un&&String(m.x||'').toLowerCase().indexOf(qq)>=0})}
  var near=box.scrollHeight-box.scrollTop-box.clientHeight<90,mine=null;
  for(var i=list.length-1;i>=0;i--)if(list[i].d===DEV){mine=list[i];break}
- box.textContent='';var ecl=document.createElement('div');ecl.className='day';ecl.textContent='\uD83D\uDD12 Encrypted';box.appendChild(ecl);
+ box.textContent='';
  if(!list.length){var e=document.createElement('div');e.id='empty';e.textContent='Say hello. Your messages are scrambled on your phone and only your TV can read them.';box.appendChild(e);return}
  var lastDay='',prev='';
  var has={};list.forEach(function(x){has[x.id]=1});var thr={},main=[];list.forEach(function(x){if(x.rp&&has[x.rp]&&x.rp!==x.id&&!x.un)(thr[x.rp]=thr[x.rp]||[]).push(x);else{x.thr=0;main.push(x)}});var list2=[],seen={};function addT(x,dp){if(seen[x.id]||dp>8)return;seen[x.id]=1;list2.push(x);(thr[x.id]||[]).forEach(function(y){y.thr=1;addT(y,dp+1)})}main.forEach(function(x){addT(x,0)});list.forEach(function(x){if(!seen[x.id])addT(x,0)});list=list2;   /* v346: every reply (text or photo) sits right under the message it answers */
@@ -995,6 +1001,20 @@ swatch('Bubble color','xbub',['#0a84ff','#30a14e','#8b5cf6','#e0457b','#d97706']
 swatch('Chat wallpaper','xwall',['','linear-gradient(160deg,#12355b,#0b1220)','linear-gradient(160deg,#3b1f4f,#0b1220)','linear-gradient(160deg,#0f3d33,#0b1220)'],function(c){var x=$('msgs');x.style.backgroundImage=c||'';x.style.color=c?'#fff':''});
 var ml=lab('Messages');if(ml){var sl=document.createElement('div');sl.className='lab';sl.textContent='Storage';var sg=document.createElement('div');sg.className='grp';sg.appendChild($('use'));ml.parentNode.insertBefore(sl,ml);ml.parentNode.insertBefore(sg,ml);showUse()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+
+/* v359 phone: settings save by themselves, swipe down to close, paste GIFs and stickers */
+var tst=document.createElement('div');tst.id='toast';tst.textContent='Saved \u2713';document.body.appendChild(tst);var tt=null;
+function saved(){tst.className='on';clearTimeout(tt);tt=setTimeout(function(){tst.className=''},1400)}
+var sb=$('sheetBox'),gr=document.createElement('div');gr.className='grab';sb.insertBefore(gr,sb.firstChild);
+function quiet(){var v=$('n').value.replace(/[\n]/g,'').trim();if(v){me=v;ls('xn',me)}ls('xe',EMO);ls('xph',PH);var tn=$('tn').value.trim();if(tn){TVNAME=tn;ls('xtv',tn);ls('xtv_set','1')}}
+var sheet0=sheet;sheet=function(first){sheet0(first);$('sheet').className=first?'first':''};
+var dbt=null;function auto(){if($('sheet').className==='first')return;clearTimeout(dbt);dbt=setTimeout(function(){quiet();saved()},500)}
+sb.addEventListener('input',auto);sb.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('button,.tog,.sw b')&&e.target.id!=='ok')auto()});
+var ok0=$('ok').onclick;$('ok').onclick=function(){var f=$('sheet').className==='first';ok0();if(!f&&$('sheet').style.display==='none')saved()};
+var sy=0,dy=0;sb.addEventListener('touchstart',function(e){sy=e.touches[0].clientY;dy=0},{passive:true});
+sb.addEventListener('touchmove',function(e){dy=e.touches[0].clientY-sy;if(sb.scrollTop<=0&&dy>0&&$('sheet').className!=='first')sb.style.transform='translateY('+dy+'px)'},{passive:true});
+sb.addEventListener('touchend',function(){sb.style.transform='';if(sb.scrollTop<=0&&dy>90&&$('sheet').className!=='first')$('ok').click();dy=0});
+$('t').addEventListener('paste',function(e){var d=e.clipboardData,fs=d&&d.files?[].slice.call(d.files).filter(function(f){return /^image\//.test(f.type)}):[];if(!fs.length)return;e.preventDefault();if(!me){sheet(true);return}prepFile(fs[0])});
 })();
 </script>
 </body>
