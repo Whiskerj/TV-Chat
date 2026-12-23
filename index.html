@@ -116,6 +116,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 #pop{position:absolute;left:10px;bottom:calc(100% + 6px);display:none;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:8;min-width:210px}#pop.on{display:flex}
 #pop button{display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--tx);font-size:17px;padding:12px 14px;border-radius:12px;text-align:left}#pop button:active{background:var(--fld)}
 #bar{position:relative}
+#gp{height:auto!important;top:0;border-radius:0!important;padding-top:calc(14px + env(safe-area-inset-top,0px))!important}#gm{order:-1}#sheet.first .sheet>.btn:nth-last-child(-n+3){display:none}
 </style>
 </head>
 <body>
@@ -1014,7 +1015,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 /* v359 phone: settings save by themselves, swipe down to close, paste GIFs and stickers */
 var tst=document.createElement('div');tst.id='toast';tst.textContent='Saved \u2713';document.body.appendChild(tst);var tt=null;
 function saved(){tst.className='on';clearTimeout(tt);tt=setTimeout(function(){tst.className=''},1400)}
-var sb=$('sheetBox'),gr=document.createElement('div');gr.className='grab';sb.insertBefore(gr,sb.firstChild);
+var sb=$('sheetBox'),gr=document.createElement('div');gr.className='grab';
 function quiet(){var v=$('n').value.replace(/[\n]/g,'').trim();if(v){me=v;ls('xn',me)}ls('xe',EMO);ls('xph',PH);var tn=$('tn').value.trim();if(tn){TVNAME=tn;ls('xtv',tn);ls('xtv_set','1')}}
 var sheet0=sheet;sheet=function(first){sheet0(first);$('sheet').classList.toggle('first',!!first)};
 var dbt=null;function auto(){if($('sheet').classList.contains('first'))return;clearTimeout(dbt);dbt=setTimeout(function(){quiet();saved()},500)}
@@ -1038,11 +1039,7 @@ $('t').addEventListener('paste',function(e){var d=e.clipboardData,fs=d&&d.files?
  $('t').addEventListener('focus',shut);
  /* swipe the settings away: down or to the left */
  var sb=$('sheetBox'),x0=0,y0=0,dx=0,dy=0,mode='';
- sb.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=dy=0;mode=''},{passive:true});
- sb.addEventListener('touchmove',function(e){if($('sheet').classList.contains('first'))return;dx=e.touches[0].clientX-x0;dy=e.touches[0].clientY-y0;
-  if(!mode&&(Math.abs(dx)>12||Math.abs(dy)>12))mode=Math.abs(dx)>Math.abs(dy)&&dx<0?'x':(dy>0&&sb.scrollTop<=0?'y':'n');
-  if(mode==='x')sb.style.transform='translateX('+dx+'px)';else if(mode==='y')sb.style.transform='translateY('+dy+'px)'},{passive:true});
- sb.addEventListener('touchend',function(){var go=(mode==='x'&&dx<-80)||(mode==='y'&&dy>90);sb.style.transform='';if(go)$('ok').click();mode=''});
+ 
  /* the iPhone's own up / down / check bar belongs to forms: take every other field out of its reach */
  [].forEach.call(document.querySelectorAll('input,textarea,select'),function(x){if(x.id!=='t')x.tabIndex=-1});
  $('t').setAttribute('enterkeyhint','send');$('t').setAttribute('autocomplete','off');
@@ -1068,16 +1065,16 @@ sendFile=async function(m,blob){
 function gkey(){return String(ls('gk')||'dc6zaTOxFJmzC').trim()}
 function gload(q){var g=$('gg'),mm=$('gm');mm.textContent='Loading\u2026';g.innerHTML='';
  var u=q?'https://api.giphy.com/v1/gifs/search?q='+encodeURIComponent(q)+'&':'https://api.giphy.com/v1/gifs/trending?';
- fetch(u+'api_key='+encodeURIComponent(gkey())+'&limit=24&rating=g').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){mm.textContent=j.data.length?'':'No images found';
+ fetch(u+'api_key='+encodeURIComponent(gkey())+'&limit=24&rating=g').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){mm.textContent=j.data.length?'':'No GIFs found';
   j.data.forEach(function(it){var im=it.images,th=(im.fixed_width_small&&im.fixed_width_small.url)||im.fixed_width.url,full=(im.downsized&&im.downsized.url)||im.original.url;
    var b=document.createElement('button');b.type='button';var i2=document.createElement('img');i2.src=th;b.appendChild(i2);b.onclick=function(){gsend(full)};g.appendChild(b)})})
- .catch(function(){mm.innerHTML='';var d=document.createElement('div');d.textContent='Images cannot load. Paste your free GIPHY key (developers.giphy.com):';var k=document.createElement('input');k.placeholder='GIPHY key';k.className='fld';k.autocapitalize='off';var s=document.createElement('button');s.type='button';s.className='btn';s.textContent='Save';s.onclick=function(){if(k.value.trim()){ls('gk',k.value.trim());gload(q)}};mm.appendChild(d);mm.appendChild(k);mm.appendChild(s)})}
+ .catch(function(){mm.innerHTML='';var d=document.createElement('div');d.textContent='GIFs need a free GIPHY key. Get one at developers.giphy.com and paste it here:';var k=document.createElement('input');k.placeholder='GIPHY key';k.className='fld';k.autocapitalize='off';var s=document.createElement('button');s.type='button';s.className='btn';s.textContent='Save';s.onclick=function(){if(k.value.trim()){ls('gk',k.value.trim());gload(q)}};mm.appendChild(d);mm.appendChild(k);mm.appendChild(s)})}
 async function gsend(url){try{if(!me){sheet(true);return}var r=await fetch(url);var blob=await r.blob();
  if(!blob.size||blob.size>14000000){alert('That image is too big.');return}
  if(blob.size>LIM-used()){alert('Too big for what is left today.');return}
  var o={id:rid(),f:'p',d:DEV,n:me,x:'GIF',fi:1,k:'gif',sz:blob.size,ts:nowSec(),st:0};use(o.id,blob.size,'p');
  await idbPut(TOPIC+':'+o.id,blob);H[o.id]=o;$('gp').className='';render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)}catch(e){alert('That image could not be loaded.')}}
-function gpanel(){var gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';gp.innerHTML='<div class="gh"><b>#images</b><button type="button" id="gx">Done</button></div><input id="gq" type="search" placeholder="Find images" autocomplete="off"><div id="gg"></div><div id="gm"></div>';document.getElementById('app').appendChild(gp);
+function gpanel(){var gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';gp.innerHTML='<div class="gh"><b>GIFs</b><button type="button" id="gx">Done</button></div><input id="gq" type="search" placeholder="Search GIFs" autocomplete="off"><div id="gg"></div><div id="gm"></div>';document.getElementById('app').appendChild(gp);
  $('gx').onclick=function(){gp.className=''};var tm=null;$('gq').addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(function(){gload($('gq').value.trim())},350)})}
  gp.className='on';gload($('gq').value.trim())}
 (function(){try{
@@ -1100,13 +1097,13 @@ function gpanel(){var gp=$('gp');if(!gp){gp=document.createElement('div');gp.id=
  var e;
  e=$('srch');if(e)e.innerHTML=sv('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>');
  e=$('lst');if(e)e.innerHTML=sv('<path d="M15 5l-7 7 7 7"/>');
- e=$('gear');if(e)e.innerHTML=sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".7"/>');
+ e=$('gear');if(e)e.innerHTML=sv('<circle cx="12" cy="12" r="3.2"/><path d="M10.3 2.8h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.6-2.6-.5v-3.4l2.6-.5.7-1.6-1.5-2.2 2.4-2.4 2.2 1.5 1.6-.7z"/>');
  e=$('plus');if(e)e.innerHTML=sv('<path d="M12 5v14M5 12h14"/>');
  e=$('mic');if(e)e.innerHTML=sv('<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
  var bar=$('bar'),t=$('t'),mic=$('mic'),s=$('s');
  if(bar&&t&&s){var pill=document.createElement('div');pill.id='pill';bar.insertBefore(pill,t);pill.appendChild(t);if(mic)pill.appendChild(mic);pill.appendChild(s)}
  var pop=$('pop');
- if(pop){pop.innerHTML='<button type="button" data-a="cam"><span class="ic" style="background:#2c2c2e">\uD83D\uDCF7</span>Camera</button><button type="button" data-a="lib"><span class="ic" style="background:#f2f2f7">\uD83C\uDF38</span>Photos</button><button type="button" data-a="img"><span class="ic" style="background:#ff2d55">\uD83D\uDD0D</span>#images</button><button type="button" data-a="vm"><span class="ic" style="background:#ff453a">\uD83C\uDFA4</span>Voice Message</button>';
+ if(pop){pop.innerHTML='<button type="button" data-a="cam"><span class="ic" style="background:#2c2c2e">\uD83D\uDCF7</span>Camera</button><button type="button" data-a="lib"><span class="ic" style="background:#f2f2f7">\uD83C\uDF38</span>Photos</button><button type="button" data-a="img"><span class="ic" style="background:#ff2d55">\uD83D\uDD0D</span>GIFs</button><button type="button" data-a="vm"><span class="ic" style="background:#ff453a">\uD83C\uDFA4</span>Voice Message</button>';
   pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='img'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';gpanel()}},true)}
 }catch(e){}})();
 /* v363 phone: iMessage-style bubbles and colours, "Photos & GIFs" gallery in the + menu */
@@ -1132,10 +1129,11 @@ function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id=
   pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='media'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';mpanel()}},true)}
 }catch(e){}})();
 /* v364 phone: messages that always try every way to the TV, iOS-style Settings (solid, Done at the top), version stamp, self-update */
-var BUILD364='v364';
+var BUILD364='v365';
 pushRaw=async function(body){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},12000);
  try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});window.__pe='';return r.status}
  catch(e){window.__pe=String(e&&e.message||e).slice(0,30);
+  try{var g=await fetch(NTFY+TOPIC+'/publish?message='+encodeURIComponent(body),{cache:'no-store'});if(g.ok){window.__pe='';return g.status}}catch(e1){}
   try{await fetch(NTFY+TOPIC,{method:'POST',body:body,mode:'no-cors'});window.__pe='';return 200}catch(e2){return -1}}
  finally{clearTimeout(to)}};
 pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}};
@@ -1155,13 +1153,19 @@ pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}}
  var nav=document.createElement('div');nav.id='snav';nav.innerHTML='<i></i><b id="stitle">Settings</b><button type="button" id="sdone">Done</button>';
  box.insertBefore(nav,box.firstChild);
  $('sdone').onclick=function(){$('ok').click()};
+ function mk(txt,fn){var b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='width:100%;margin-bottom:12px';b.textContent=txt;b.onclick=fn;box.appendChild(b);return b}
+ mk('Test connection to TV relay',async function(){var me_=this,out;me_.textContent='Testing\u2026';
+  try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:'test'});out='Send: '+r.status+' '+(await r.text()).slice(0,120)}catch(e){out='Send failed: '+(e&&e.message||e)}
+  try{var h=await fetch(NTFY+'v1/health',{cache:'no-store'});out+='\nRelay reachable: '+h.status}catch(e){out+='\nRelay not reachable: '+(e&&e.message||e)}
+  me_.textContent='Test connection to TV relay';alert(out)});
+ mk('Done',function(){$('ok').click()});
  var ver=document.createElement('div');ver.id='sver';ver.textContent='Messages '+BUILD364;box.appendChild(ver);
  var s0=sheet;sheet=function(first){s0.apply(this,arguments);try{$('stitle').textContent=first?'Who are you?':'Settings'}catch(e){}};
 }catch(e){}})();
 (function(){try{
  if(sessionStorage.getItem('upd364'))return;
  fetch('index.html?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=364)return;
+  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=365)return;
   sessionStorage.setItem('upd364','1');var go=function(){location.reload()};
   if(window.caches)caches.delete('page1').then(go,go);else go()}).catch(function(){})
 }catch(e){}})();
