@@ -1047,6 +1047,90 @@ $('t').addEventListener('paste',function(e){var d=e.clipboardData,fs=d&&d.files?
  [].forEach.call(document.querySelectorAll('input,textarea,select'),function(x){if(x.id!=='t')x.tabIndex=-1});
  $('t').setAttribute('enterkeyhint','send');$('t').setAttribute('autocomplete','off');
 })();
+/* v362 phone: voice memos and files that reach the TV, iMessage-style + menu, #images, iMessage-style buttons */
+async function pushRaw2(body){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},15000);try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});return{c:r.status,e:''}}catch(e){return{c:-1,e:String(e&&e.message||e).slice(0,40)}}finally{clearTimeout(to)}}
+sendFile=async function(m,blob){
+ var urls=m.us,err='';
+ try{if(!urls){urls=[];var P=10000000;
+  for(var off=0;off<blob.size;off+=P){var part=blob.slice(off,Math.min(blob.size,off+P));var enc2=await sealBytes(new Uint8Array(await part.arrayBuffer()));var url=null,tk=relayTok(),routes=tk?['r','n']:['n'];
+   for(var ri=0;ri<routes.length&&!url;ri++){for(var tr=0;tr<2&&!url;tr++){try{
+     var r=routes[ri]==='r'?await fetch(RELAYU+'/up',{method:'PUT',body:enc2,headers:{'X-Token':tk}}):await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});
+     if(!r.ok){err='upload '+r.status+(r.status===401?' (wrong relay password)':'');if(r.status===401||r.status===413)break;await sleep(1000);continue}
+     var j=await r.json();url=routes[ri]==='r'?(j&&j.url):(j&&j.attachment&&j.attachment.url);if(!url)err='no link'}catch(e2){err=String(e2&&e2.message||e2)}}}
+   if(!url)throw new Error(err||'upload failed');urls.push(url)}
+  m.us=urls;m.u=urls[0]}}
+ catch(e){var em=String(e&&e.message||e);m.st=-1;reason=/401/.test(em)?'The relay password in Settings is wrong.':/413/.test(em)?(relayTok()?'That file piece was too big for the relay.':'The free message relay is full for your Wi-Fi right now. Add your relay password in Settings, or wait a few hours.'):'The file could not be uploaded ('+em.slice(0,60)+')';save();render();return}
+ var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:urls[0],us:urls,k:m.k,sz:m.sz,x:m.x,vm:m.vm}),res={c:-1,e:''};
+ for(var i=0;i<5;i++){res=await pushRaw2(body);if(res.c===200)break;await sleep(res.c===429?4000:700*(i+1))}
+ if(res.c===200){if(m.st<1)m.st=1;reason=''}else{m.st=-1;reason=res.c===429?'The message relay is busy, wait a minute':(res.c===-1?'No connection ('+res.e+')':'The relay refused ('+res.c+')')}
+ save();render()};
+/* #images */
+function gkey(){return String(ls('gk')||'dc6zaTOxFJmzC').trim()}
+function gload(q){var g=$('gg'),mm=$('gm');mm.textContent='Loading\u2026';g.innerHTML='';
+ var u=q?'https://api.giphy.com/v1/gifs/search?q='+encodeURIComponent(q)+'&':'https://api.giphy.com/v1/gifs/trending?';
+ fetch(u+'api_key='+encodeURIComponent(gkey())+'&limit=24&rating=g').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){mm.textContent=j.data.length?'':'No images found';
+  j.data.forEach(function(it){var im=it.images,th=(im.fixed_width_small&&im.fixed_width_small.url)||im.fixed_width.url,full=(im.downsized&&im.downsized.url)||im.original.url;
+   var b=document.createElement('button');b.type='button';var i2=document.createElement('img');i2.src=th;b.appendChild(i2);b.onclick=function(){gsend(full)};g.appendChild(b)})})
+ .catch(function(){mm.innerHTML='';var d=document.createElement('div');d.textContent='Images cannot load. Paste your free GIPHY key (developers.giphy.com):';var k=document.createElement('input');k.placeholder='GIPHY key';k.className='fld';k.autocapitalize='off';var s=document.createElement('button');s.type='button';s.className='btn';s.textContent='Save';s.onclick=function(){if(k.value.trim()){ls('gk',k.value.trim());gload(q)}};mm.appendChild(d);mm.appendChild(k);mm.appendChild(s)})}
+async function gsend(url){try{if(!me){sheet(true);return}var r=await fetch(url);var blob=await r.blob();
+ if(!blob.size||blob.size>14000000){alert('That image is too big.');return}
+ if(blob.size>LIM-used()){alert('Too big for what is left today.');return}
+ var o={id:rid(),f:'p',d:DEV,n:me,x:'GIF',fi:1,k:'gif',sz:blob.size,ts:nowSec(),st:0};use(o.id,blob.size,'p');
+ await idbPut(TOPIC+':'+o.id,blob);H[o.id]=o;$('gp').className='';render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)}catch(e){alert('That image could not be loaded.')}}
+function gpanel(){var gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';gp.innerHTML='<div class="gh"><b>#images</b><button type="button" id="gx">Done</button></div><input id="gq" type="search" placeholder="Find images" autocomplete="off"><div id="gg"></div><div id="gm"></div>';document.getElementById('app').appendChild(gp);
+ $('gx').onclick=function(){gp.className=''};var tm=null;$('gq').addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(function(){gload($('gq').value.trim())},350)})}
+ gp.className='on';gload($('gq').value.trim())}
+(function(){try{
+ var st=document.createElement('style');st.textContent=
+ '#srch,#lst,#gear{width:40px!important;height:40px!important;background:rgba(120,120,128,.26)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}'+
+ '#srch svg,#lst svg,#gear svg,#plus svg,#mic svg{width:22px;height:22px;fill:none!important;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'+
+ '#plus{width:38px;height:38px;background:rgba(120,120,128,.26);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);font-size:0;display:flex;align-items:center;justify-content:center}'+
+ '#pill{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--in);border:1px solid var(--line);border-radius:22px;min-height:38px}'+
+ '#pill #t{border:0!important;background:transparent!important;flex:1;min-width:0;border-radius:0}'+
+ '#pill #mic{background:none!important;width:34px;height:34px;color:var(--sub,#8e8e93);display:flex;align-items:center;justify-content:center}'+
+ '#pill #s{width:30px;height:30px;margin:4px 5px 4px 2px}#pill #s svg{width:18px;height:18px}'+
+ '#pop{min-width:270px;border-radius:30px;padding:8px;background:rgba(44,44,48,.72);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border:.5px solid rgba(255,255,255,.18)}'+
+ '#pop button{font-size:19px;font-weight:500;padding:10px 12px;gap:14px}#pop .ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}'+
+ '#gp{position:fixed;left:0;right:0;bottom:0;height:64%;background:var(--bg2);border-radius:24px 24px 0 0;z-index:30;display:none;flex-direction:column;padding:14px 12px;box-shadow:0 -10px 40px rgba(0,0,0,.45)}#gp.on{display:flex}'+
+ '#gp .gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px}#gp .gh button{background:none;border:0;color:var(--acc);font-size:17px}'+
+ '#gq{width:100%;box-sizing:border-box;border:0;border-radius:12px;background:var(--fld);color:var(--tx);padding:10px 12px;font-size:17px;margin-bottom:10px;-webkit-appearance:none}'+
+ '#gg{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start}#gg button{padding:0;border:0;background:var(--fld);border-radius:12px;overflow:hidden;aspect-ratio:1}#gg img{width:100%;height:100%;object-fit:cover;display:block}#gm{padding:8px 2px;font-size:15px;color:var(--tx)}';
+ document.head.appendChild(st);
+ function sv(p){return '<svg viewBox="0 0 24 24">'+p+'</svg>'}
+ var e;
+ e=$('srch');if(e)e.innerHTML=sv('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>');
+ e=$('lst');if(e)e.innerHTML=sv('<path d="M15 5l-7 7 7 7"/>');
+ e=$('gear');if(e)e.innerHTML=sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".7"/>');
+ e=$('plus');if(e)e.innerHTML=sv('<path d="M12 5v14M5 12h14"/>');
+ e=$('mic');if(e)e.innerHTML=sv('<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
+ var bar=$('bar'),t=$('t'),mic=$('mic'),s=$('s');
+ if(bar&&t&&s){var pill=document.createElement('div');pill.id='pill';bar.insertBefore(pill,t);pill.appendChild(t);if(mic)pill.appendChild(mic);pill.appendChild(s)}
+ var pop=$('pop');
+ if(pop){pop.innerHTML='<button type="button" data-a="cam"><span class="ic" style="background:#2c2c2e">\uD83D\uDCF7</span>Camera</button><button type="button" data-a="lib"><span class="ic" style="background:#f2f2f7">\uD83C\uDF38</span>Photos</button><button type="button" data-a="img"><span class="ic" style="background:#ff2d55">\uD83D\uDD0D</span>#images</button><button type="button" data-a="vm"><span class="ic" style="background:#ff453a">\uD83C\uDFA4</span>Voice Message</button>';
+  pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='img'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';gpanel()}},true)}
+}catch(e){}})();
+/* v363 phone: iMessage-style bubbles and colours, "Photos & GIFs" gallery in the + menu */
+function mview(u){var v=$('mv');if(!v){v=document.createElement('div');v.id='mv';v.innerHTML='<img alt="">';v.onclick=function(){v.className=''};document.getElementById('app').appendChild(v)}v.firstChild.src=u;v.className='on'}
+function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id='mg';mg.innerHTML='<div class="gh"><b>Photos &amp; GIFs</b><button type="button" id="mx">Done</button></div><div id="mgg"></div><div id="mgm"></div>';document.getElementById('app').appendChild(mg);$('mx').onclick=function(){mg.className=''}}
+ mg.className='on';var g=$('mgg');g.innerHTML='';
+ var ids=Object.keys(H).filter(function(i){var m=H[i];return m&&m.fi&&(m.k==='gif'||m.k==='jpg')}).sort(function(a,b){return (H[b].ts||0)-(H[a].ts||0)});
+ $('mgm').textContent=ids.length?'':'No photos or GIFs in this chat yet.';
+ ids.slice(0,60).forEach(function(id){idbGet(TOPIC+':'+id).then(function(b){if(!b)return;var u=URL.createObjectURL(new Blob([b],{type:H[id].k==='gif'?'image/gif':'image/jpeg'}));var bt=document.createElement('button');bt.type='button';var im=document.createElement('img');im.src=u;bt.appendChild(im);bt.onclick=function(){mview(u)};g.appendChild(bt)})})}
+(function(){try{
+ var st=document.createElement('style');st.textContent=
+ ':root:not([data-theme=light]){--bg:#000;--bg2:#1c1c1e;--bar:#000;--them:#262629;--in:#000;--line:#2a2a2e;--fld:#2c2c2e}'+
+ '.b{border-radius:20px}'+
+ '.me .b:not(.fail):not(.un):not(.jumbo){background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0)),var(--me)!important;color:#fff}'+
+ '.them .b:not(.fail):not(.un):not(.jumbo){background:var(--them)!important;color:var(--themtx)}'+
+ '#mg{position:fixed;left:0;right:0;bottom:0;height:70%;background:var(--bg2);border-radius:24px 24px 0 0;z-index:30;display:none;flex-direction:column;padding:14px 12px;box-shadow:0 -10px 40px rgba(0,0,0,.45)}#mg.on{display:flex}'+
+ '#mg .gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px}#mg .gh button{background:none;border:0;color:var(--acc);font-size:17px}'+
+ '#mgg{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-content:start}#mgg button{padding:0;border:0;background:var(--fld);overflow:hidden;aspect-ratio:1}#mgg img{width:100%;height:100%;object-fit:cover;display:block}#mgm{padding:8px 2px;font-size:15px;color:var(--tx)}'+
+ '#mv{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.94);z-index:40;display:none;align-items:center;justify-content:center}#mv.on{display:flex}#mv img{max-width:100%;max-height:100%}';
+ document.head.appendChild(st);
+ var pop=$('pop');
+ if(pop){pop.insertAdjacentHTML('beforeend','<button type="button" data-a="media"><span class="ic" style="background:#30b0c7">\uD83D\uDDBC\uFE0F</span>Photos &amp; GIFs in this chat</button>');
+  pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='media'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';mpanel()}},true)}
+}catch(e){}})();
 })();
 </script>
 </body>
