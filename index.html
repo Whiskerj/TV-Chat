@@ -1131,6 +1131,40 @@ function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id=
  if(pop){pop.insertAdjacentHTML('beforeend','<button type="button" data-a="media"><span class="ic" style="background:#30b0c7">\uD83D\uDDBC\uFE0F</span>Photos &amp; GIFs in this chat</button>');
   pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='media'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';mpanel()}},true)}
 }catch(e){}})();
+/* v364 phone: messages that always try every way to the TV, iOS-style Settings (solid, Done at the top), version stamp, self-update */
+var BUILD364='v364';
+pushRaw=async function(body){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},12000);
+ try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});window.__pe='';return r.status}
+ catch(e){window.__pe=String(e&&e.message||e).slice(0,30);
+  try{await fetch(NTFY+TOPIC,{method:'POST',body:body,mode:'no-cors'});window.__pe='';return 200}catch(e2){return -1}}
+ finally{clearTimeout(to)}};
+pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}};
+(function(){var r0=render;render=function(){try{if(reason==='No connection'&&window.__pe)reason='No connection ('+window.__pe+')'}catch(e){}return r0.apply(this,arguments)}})();
+(function(){try{
+ var st=document.createElement('style');st.textContent=
+ '.ov{background:var(--bg)!important}'+
+ '.sheet{background:var(--bg)!important;height:100%!important;max-height:none!important;max-width:none!important;border-radius:0!important;padding:0 14px calc(18px + env(safe-area-inset-bottom,0px))!important}'+
+ '.sheet h2{display:none}'+
+ '#snav{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;margin:0 -14px 10px;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 10px;background:var(--bg);border-bottom:.5px solid var(--line)}'+
+ '#snav b{font-size:17px;font-weight:600}#snav i{min-width:64px}#snav button{background:none;border:0;color:var(--acc);font-size:17px;font-weight:600;min-width:64px;text-align:right;padding:0}'+
+ '#sheet.first #sdone{visibility:hidden}'+
+ '.grp{background:var(--bg2)!important;border-radius:12px!important;margin-bottom:24px!important}.lab{margin:0 16px 6px!important;font-size:13px!important}'+
+ '#sver{text-align:center;font-size:13px;color:var(--sub);padding:6px 0 22px}';
+ document.head.appendChild(st);
+ var box=$('sheetBox');
+ var nav=document.createElement('div');nav.id='snav';nav.innerHTML='<i></i><b id="stitle">Settings</b><button type="button" id="sdone">Done</button>';
+ box.insertBefore(nav,box.firstChild);
+ $('sdone').onclick=function(){$('ok').click()};
+ var ver=document.createElement('div');ver.id='sver';ver.textContent='Messages '+BUILD364;box.appendChild(ver);
+ var s0=sheet;sheet=function(first){s0.apply(this,arguments);try{$('stitle').textContent=first?'Who are you?':'Settings'}catch(e){}};
+}catch(e){}})();
+(function(){try{
+ if(sessionStorage.getItem('upd364'))return;
+ fetch('index.html?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=364)return;
+  sessionStorage.setItem('upd364','1');var go=function(){location.reload()};
+  if(window.caches)caches.delete('page1').then(go,go);else go()}).catch(function(){})
+}catch(e){}})();
 })();
 </script>
 </body>
