@@ -118,7 +118,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 #bar{position:relative}
 #gp{height:auto!important;top:0;border-radius:0!important;padding-top:calc(14px + env(safe-area-inset-top,0px))!important}#gm{order:-1}#sheet.first .sheet>.btn:nth-last-child(-n+3){display:none}
 .sheet{overflow-y:auto!important;-webkit-overflow-scrolling:touch}
-#bar:focus-within #mic{display:none}
+#bar:focus-within #s{display:none!important}
 .lab.pg{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;margin:8px 0 0;border-radius:14px;background:rgba(127,127,127,.16);font-size:17px;text-transform:none;color:var(--tx);opacity:1}.lab.pg:after{content:'\203A';font-size:22px}.lab.pg.open:after{content:'\2304'}.shut{display:none!important}
 </style>
 </head>
@@ -260,7 +260,7 @@ try{var dr335=ls('xdraft');if(dr335&&!t.value){t.value=dr335;setTimeout(function
 t.addEventListener('input',function(){ls('xdraft',t.value?t.value:null)});
 t.addEventListener('blur',function(){$('bar').className='';setTimeout(fit,60);setTimeout(fit,350);setTimeout(fit,800)});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(fit,200)});window.addEventListener('pageshow',function(){setTimeout(fit,200)});
-document.addEventListener('touchmove',function(e){if(!e.target.closest('#msgs,.sheet'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',function(e){for(var n=e.target;n&&n!==document.body;n=n.parentElement){if(n.id==='msgs'||(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY)))return}e.preventDefault()},{passive:false});
 
 /* v332: like iMessage: one to three emoji on their own are shown big without a bubble */
 function jumbo(x){try{var s=String(x||'').replace(/\s+/g,'');if(!s||s.length>40)return false;return /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*){1,3}$/u.test(s)}catch(e){return false}}
@@ -1121,7 +1121,7 @@ function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id=
  ids.slice(0,60).forEach(function(id){idbGet(TOPIC+':'+id).then(function(b){if(!b)return;var u=URL.createObjectURL(new Blob([b],{type:H[id].k==='gif'?'image/gif':'image/jpeg'}));var bt=document.createElement('button');bt.type='button';var im=document.createElement('img');im.src=u;bt.appendChild(im);bt.onclick=function(){mview(u)};g.appendChild(bt)})})}
 (function(){try{
  var st=document.createElement('style');st.textContent=
- ':root:not([data-theme=light]){--bg:#000;--bg2:#1c1c1e;--bar:#000;--them:#262629;--in:#000;--line:#2a2a2e;--fld:#2c2c2e}'+
+ '@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--bg2:#1c1c1e;--bar:#000;--them:#262629;--in:#000;--line:#2a2a2e;--fld:#2c2c2e}}:root[data-theme=dark]{--bg:#000;--bg2:#1c1c1e;--bar:#000;--them:#262629;--in:#000;--line:#2a2a2e;--fld:#2c2c2e}'+
  '.b{border-radius:20px}'+
  '.me .b:not(.fail):not(.un):not(.jumbo){background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0)),var(--me)!important;color:#fff}'+
  '.them .b:not(.fail):not(.un):not(.jumbo){background:var(--them)!important;color:var(--themtx)}'+
@@ -1135,7 +1135,7 @@ function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id=
   pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='media'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';mpanel()}},true)}
 }catch(e){}})();
 /* v364 phone: messages that always try every way to the TV, iOS-style Settings (solid, Done at the top), version stamp, self-update */
-var BUILD364='v370';
+var BUILD364='v371';
 if(window.visualViewport)visualViewport.addEventListener('resize',function(){setTimeout(function(){window.scrollTo(0,0)},60)});
 var INBOX='https://tvmsg.djonesandres.workers.dev/t/';
 pushRaw=async function(body){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},12000);
@@ -1170,15 +1170,12 @@ pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}}
 (function(){try{
  if(sessionStorage.getItem('upd364'))return;
  fetch('index.html?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=370)return;
+  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=371)return;
   sessionStorage.setItem('upd364','1');var go=function(){location.reload()};
   if(window.caches)caches.delete('page1').then(go,go);else go()}).catch(function(){})
 }catch(e){}})();
 })();
 </script>
-<script>
-(function(){[].forEach.call(document.querySelectorAll('.lab'),function(l){var kids=[],n=l.nextElementSibling;while(n&&!n.classList.contains('lab')&&n.tagName!=='BUTTON'){kids.push(n);n=n.nextElementSibling}
- if(!kids.length)return;l.classList.add('pg');function set(o){l.classList.toggle('open',o);kids.forEach(function(k){k.classList.toggle('shut',!o)})}set(false);l.onclick=function(){set(!l.classList.contains('open'))}})})();
-</script>
+
 </body>
 </html>
