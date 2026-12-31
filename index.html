@@ -1129,13 +1129,11 @@ function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id=
   pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='media'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';mpanel()}},true)}
 }catch(e){}})();
 /* v364 phone: messages that always try every way to the TV, iOS-style Settings (solid, Done at the top), version stamp, self-update */
-var BUILD364='v365';
+var BUILD364='v366';
+var INBOX='https://tvmsg.djonesandres.workers.dev/t/';
 pushRaw=async function(body){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},12000);
- try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});window.__pe='';return r.status}
- catch(e){window.__pe=String(e&&e.message||e).slice(0,30);
-  try{var g=await fetch(NTFY+TOPIC+'/publish?message='+encodeURIComponent(body),{cache:'no-store'});if(g.ok){window.__pe='';return g.status}}catch(e1){}
-  try{await fetch(NTFY+TOPIC,{method:'POST',body:body,mode:'no-cors'});window.__pe='';return 200}catch(e2){return -1}}
- finally{clearTimeout(to)}};
+ try{var r=await fetch(INBOX+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});window.__pe='';return r.status}catch(e){window.__pe='your relay did not answer';return -1}finally{clearTimeout(to)}};
+
 pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}};
 (function(){var r0=render;render=function(){try{if(reason==='No connection'&&window.__pe)reason='No connection ('+window.__pe+')'}catch(e){}return r0.apply(this,arguments)}})();
 (function(){try{
@@ -1155,8 +1153,8 @@ pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}}
  $('sdone').onclick=function(){$('ok').click()};
  function mk(txt,fn){var b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='width:100%;margin-bottom:12px';b.textContent=txt;b.onclick=fn;box.appendChild(b);return b}
  mk('Test connection to TV relay',async function(){var me_=this,out;me_.textContent='Testing\u2026';
-  try{var r=await fetch(NTFY+TOPIC,{method:'POST',body:'test'});out='Send: '+r.status+' '+(await r.text()).slice(0,120)}catch(e){out='Send failed: '+(e&&e.message||e)}
-  try{var h=await fetch(NTFY+'v1/health',{cache:'no-store'});out+='\nRelay reachable: '+h.status}catch(e){out+='\nRelay not reachable: '+(e&&e.message||e)}
+  try{var r=await fetch(INBOX+TOPIC,{method:'POST',body:'test'});out='Send: '+r.status+' '+(await r.text()).slice(0,120)}catch(e){out='Send failed: '+(e&&e.message||e)}
+  try{var h=await fetch(INBOX.replace('t/',''),{cache:'no-store'});out+='\nRelay reachable: '+h.status}catch(e){out+='\nRelay not reachable: '+(e&&e.message||e)}
   me_.textContent='Test connection to TV relay';alert(out)});
  mk('Done',function(){$('ok').click()});
  var ver=document.createElement('div');ver.id='sver';ver.textContent='Messages '+BUILD364;box.appendChild(ver);
@@ -1165,7 +1163,7 @@ pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}}
 (function(){try{
  if(sessionStorage.getItem('upd364'))return;
  fetch('index.html?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=365)return;
+  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=366)return;
   sessionStorage.setItem('upd364','1');var go=function(){location.reload()};
   if(window.caches)caches.delete('page1').then(go,go);else go()}).catch(function(){})
 }catch(e){}})();
