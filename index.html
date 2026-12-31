@@ -117,6 +117,7 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 #pop button{display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--tx);font-size:17px;padding:12px 14px;border-radius:12px;text-align:left}#pop button:active{background:var(--fld)}
 #bar{position:relative}
 #gp{height:auto!important;top:0;border-radius:0!important;padding-top:calc(14px + env(safe-area-inset-top,0px))!important}#gm{order:-1}#sheet.first .sheet>.btn:nth-last-child(-n+3){display:none}
+.sheet{overflow-y:auto!important;-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
@@ -350,7 +351,7 @@ async function sendFile(m,blob){
  save();render()}
 async function recvFile(o,ntime){
  var kind=String(o.k||'jpg');if(kind!=='gif'&&kind!=='jpg'&&!VK[kind])kind='jpg';
- var vid=isVid(kind),m={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:vid?'\uD83C\uDFAC Video':(kind==='gif'?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,vm:+o.vm||0,ts:+o.ts||ntime,st:o.d===DEV?1:0};
+ var vid=isVid(kind),m={id:o.id,f:o.f,d:o.d||'',n:String(o.n||'').slice(0,20),x:vid?'\uD83C\uDFAC Video':(kind==='gif'?'GIF':'\uD83D\uDCF7 Photo'),fi:1,k:kind,vm:+o.vm||0,wf:String(o.wf||'').replace(/[^0-7]/g,'').slice(0,28),ts:+o.ts||ntime,st:o.d===DEV?1:0};
  H[o.id]=m;
  try{var us=Array.isArray(o.us)&&o.us.length?o.us.slice(0,6):[o.u],parts=[];
   for(var i=0;i<us.length;i++){if(!okFileUrl(us[i]))throw new Error('link');var r=await fetch(us[i]);if(!r.ok)throw new Error('gone');parts.push(await unsealBytes(await r.arrayBuffer()))}
@@ -971,7 +972,9 @@ function mmss(n){n=Math.round(n);return Math.floor(n/60)+':'+('0'+n%60).slice(-2
 var img0=fileImg,playing=null;
 fileImg=function(m){if(!m.vm){var e=img0(m);e.setAttribute('decoding','async');return e}
  var d=document.createElement('div');d.className='vm';d.innerHTML='<button type="button">\u25B6</button><span class="tr"><u></u></span><small>'+mmss(m.vm)+'</small>';
- var bt=d.firstChild,u=d.querySelector('u'),au=null;['touchstart','mousedown'].forEach(function(n){bt.addEventListener(n,function(e){e.stopPropagation()},{passive:true})});
+ var bt=d.firstChild,u=d.querySelector('u'),au=null;
+ if(m.wf){var tr=d.querySelector('.tr');tr.style.cssText='display:flex;align-items:center;gap:2px;height:30px;background:none';tr.textContent='';String(m.wf).split('').forEach(function(c){var i=document.createElement('i');i.style.cssText='flex:1;border-radius:2px;background:currentColor;opacity:.4;height:'+(4+ +c*3.5)+'px';tr.appendChild(i)});
+  u={style:{set width(w){var n=parseFloat(w)/100*tr.children.length;[].forEach.call(tr.children,function(b,k){b.style.opacity=k<n?1:.4})}}}}['touchstart','mousedown'].forEach(function(n){bt.addEventListener(n,function(e){e.stopPropagation()},{passive:true})});
  var src=null;idbGet(TOPIC+':'+m.id).then(function(b){if(b)src=URL.createObjectURL(new Blob([b],{type:m.k==='webm'?'audio/webm':'audio/mp4'}))});
  bt.onclick=function(e){e.stopPropagation();if(!src)return;if(!au){au=new Audio(src);au.ontimeupdate=function(){u.style.width=Math.min(100,au.currentTime/m.vm*100)+'%'};au.onpause=function(){bt.textContent='\u25B6'};au.onplay=function(){bt.textContent='\u275A\u275A'}}
   if(au.paused){if(playing&&playing!==au)playing.pause();playing=au;au.play()}else au.pause()};
@@ -980,21 +983,22 @@ var mic=document.createElement('button');mic.id='mic';mic.type='button';mic.setA
 var bar=$('bar');bar.insertBefore(mic,bar.lastElementChild);
 var vr=document.createElement('div');vr.id='vrec';vr.innerHTML='<button type="button" id="vx" aria-label="Cancel">\u2715</button><div id="vw"></div><span id="vt">0:00</span><button type="button" id="vsend" aria-label="Send voice memo">\u2191</button>';
 bar.parentNode.insertBefore(vr,bar);
+var P367=[];function wf367(a){if(!a.length)return '';var o='',hi=Math.max.apply(null,a)||1;for(var i=0;i<28;i++){var part=a.slice(Math.floor(i*a.length/28),Math.floor((i+1)*a.length/28)+1);o+=Math.round(7*Math.max.apply(null,part.concat(0))/hi)}return o}
 var mr=null,chunks=[],t0=0,tick=null,actx=null,keep=false,busy=false;
 function vstop(send){keep=send;if(mr&&mr.state!=='inactive')mr.stop()}
 mic.onclick=async function(){if(!me){sheet(true);return}if(busy)return;busy=true;var st;
  try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){busy=false;alert('Allow the microphone for this page to send voice memos.');return}
  var type=window.MediaRecorder&&MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'';
  try{mr=new MediaRecorder(st,type?{mimeType:type,audioBitsPerSecond:48000}:{})}catch(e){busy=false;st.getTracks().forEach(function(x){x.stop()});alert('This phone cannot record here.');return}
- chunks=[];t0=Date.now();keep=false;$('vw').textContent='';vr.className='on';var an=null,buf=new Uint8Array(128);
+ chunks=[];P367=[];t0=Date.now();keep=false;$('vw').textContent='';vr.className='on';var an=null,buf=new Uint8Array(128);
  try{actx=new (window.AudioContext||window.webkitAudioContext)();actx.resume();an=actx.createAnalyser();an.fftSize=256;actx.createMediaStreamSource(st).connect(an)}catch(e){}
- tick=setInterval(function(){var v=0;if(an){an.getByteTimeDomainData(buf);for(var i=0;i<128;i++)v=Math.max(v,Math.abs(buf[i]-128))}var x=document.createElement('i');x.style.height=Math.min(30,4+v/2)+'px';var w=$('vw');w.appendChild(x);if(w.children.length>80)w.removeChild(w.firstChild);var s=(Date.now()-t0)/1000;$('vt').textContent=mmss(s);if(s>=120)vstop(true)},100);
+ tick=setInterval(function(){var v=0;if(an){an.getByteTimeDomainData(buf);for(var i=0;i<128;i++)v=Math.max(v,Math.abs(buf[i]-128))}P367.push(v);var x=document.createElement('i');x.style.height=Math.min(30,4+v/2)+'px';var w=$('vw');w.appendChild(x);if(w.children.length>80)w.removeChild(w.firstChild);var s=(Date.now()-t0)/1000;$('vt').textContent=mmss(s);if(s>=120)vstop(true)},100);
  mr.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
  mr.onstop=async function(){clearInterval(tick);st.getTracks().forEach(function(x){x.stop()});if(actx)actx.close();vr.className='';busy=false;
   var secs=Math.max(1,Math.round((Date.now()-t0)/1000));if(!keep)return;
   var kind=/webm/.test(mr.mimeType)?'webm':'mp4',blob=new Blob(chunks,{type:'audio/'+kind});if(!blob.size)return;
   if(blob.size>LIM-used()){alert('Too big for what is left today.');return}
-  var o={id:rid(),f:'p',d:DEV,n:me,x:'\uD83C\uDFA4 Voice message',fi:1,k:kind,vm:secs,sz:blob.size,ts:nowSec(),st:0};use(o.id,blob.size,'p');
+  var o={id:rid(),f:'p',d:DEV,n:me,x:'\uD83C\uDFA4 Voice message',fi:1,k:kind,vm:secs,wf:wf367(P367),sz:blob.size,ts:nowSec(),st:0};use(o.id,blob.size,'p');
   try{await idbPut(TOPIC+':'+o.id,blob)}catch(e){alert('This browser cannot keep this file.');return}
   H[o.id]=o;render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)};
  mr.start()};
@@ -1049,15 +1053,15 @@ async function pushRaw2(body){var ctl=window.AbortController?new AbortController
 sendFile=async function(m,blob){
  var urls=m.us,err='';
  try{if(!urls){urls=[];var P=10000000;
-  for(var off=0;off<blob.size;off+=P){var part=blob.slice(off,Math.min(blob.size,off+P));var enc2=await sealBytes(new Uint8Array(await part.arrayBuffer()));var url=null,tk=relayTok(),routes=tk?['r','n']:['n'];
+  for(var off=0;off<blob.size;off+=P){var part=blob.slice(off,Math.min(blob.size,off+P));var enc2=await sealBytes(new Uint8Array(await part.arrayBuffer()));var url=null,tk=relayTok(),routes=enc2.byteLength<1500000?['m']:tk?['r','n']:['n'];
    for(var ri=0;ri<routes.length&&!url;ri++){for(var tr=0;tr<2&&!url;tr++){try{
-     var r=routes[ri]==='r'?await fetch(RELAYU+'/up',{method:'PUT',body:enc2,headers:{'X-Token':tk}}):await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});
+     var r=routes[ri]==='m'?await fetch(INBOX.replace('t/','up'),{method:'POST',body:enc2}):routes[ri]==='r'?await fetch(RELAYU+'/up',{method:'PUT',body:enc2,headers:{'X-Token':tk}}):await fetch(NTFY+FTOPIC,{method:'PUT',body:enc2,headers:{'Filename':'f.bin'}});
      if(!r.ok){err='upload '+r.status+(r.status===401?' (wrong relay password)':'');if(r.status===401||r.status===413)break;await sleep(1000);continue}
-     var j=await r.json();url=routes[ri]==='r'?(j&&j.url):(j&&j.attachment&&j.attachment.url);if(!url)err='no link'}catch(e2){err=String(e2&&e2.message||e2)}}}
+     var j=await r.json();url=routes[ri]!=='n'?(j&&j.url):(j&&j.attachment&&j.attachment.url);if(!url)err='no link'}catch(e2){err=String(e2&&e2.message||e2)}}}
    if(!url)throw new Error(err||'upload failed');urls.push(url)}
   m.us=urls;m.u=urls[0]}}
  catch(e){var em=String(e&&e.message||e);m.st=-1;reason=/401/.test(em)?'The relay password in Settings is wrong.':/413/.test(em)?(relayTok()?'That file piece was too big for the relay.':'The free message relay is full for your Wi-Fi right now. Add your relay password in Settings, or wait a few hours.'):'The file could not be uploaded ('+em.slice(0,60)+')';save();render();return}
- var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:urls[0],us:urls,k:m.k,sz:m.sz,x:m.x,vm:m.vm}),res={c:-1,e:''};
+ var body=await seal({t:'fi',id:m.id,f:'p',d:DEV,n:me,ts:m.ts,u:urls[0],us:urls,k:m.k,sz:m.sz,x:m.x,vm:m.vm,wf:m.wf}),res={c:-1,e:''};
  for(var i=0;i<5;i++){res=await pushRaw2(body);if(res.c===200)break;await sleep(res.c===429?4000:700*(i+1))}
  if(res.c===200){if(m.st<1)m.st=1;reason=''}else{m.st=-1;reason=res.c===429?'The message relay is busy, wait a minute':(res.c===-1?'No connection ('+res.e+')':'The relay refused ('+res.c+')')}
  save();render()};
@@ -1129,7 +1133,8 @@ function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id=
   pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='media'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';mpanel()}},true)}
 }catch(e){}})();
 /* v364 phone: messages that always try every way to the TV, iOS-style Settings (solid, Done at the top), version stamp, self-update */
-var BUILD364='v366';
+var BUILD364='v367';
+if(window.visualViewport)visualViewport.addEventListener('resize',function(){setTimeout(function(){window.scrollTo(0,0)},60)});
 var INBOX='https://tvmsg.djonesandres.workers.dev/t/';
 pushRaw=async function(body){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},12000);
  try{var r=await fetch(INBOX+TOPIC,{method:'POST',body:body,signal:ctl?ctl.signal:undefined});window.__pe='';return r.status}catch(e){window.__pe='your relay did not answer';return -1}finally{clearTimeout(to)}};
@@ -1163,7 +1168,7 @@ pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}}
 (function(){try{
  if(sessionStorage.getItem('upd364'))return;
  fetch('index.html?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=366)return;
+  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=367)return;
   sessionStorage.setItem('upd364','1');var go=function(){location.reload()};
   if(window.caches)caches.delete('page1').then(go,go);else go()}).catch(function(){})
 }catch(e){}})();
