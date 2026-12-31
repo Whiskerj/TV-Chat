@@ -118,6 +118,8 @@ select{background:var(--fld);color:var(--tx);border:0;border-radius:8px;padding:
 #bar{position:relative}
 #gp{height:auto!important;top:0;border-radius:0!important;padding-top:calc(14px + env(safe-area-inset-top,0px))!important}#gm{order:-1}#sheet.first .sheet>.btn:nth-last-child(-n+3){display:none}
 .sheet{overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+#bar:focus-within #mic{display:none}
+.lab.pg{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;margin:8px 0 0;border-radius:14px;background:rgba(127,127,127,.16);font-size:17px;text-transform:none;color:var(--tx);opacity:1}.lab.pg:after{content:'\203A';font-size:22px}.lab.pg.open:after{content:'\2304'}.shut{display:none!important}
 </style>
 </head>
 <body>
@@ -883,15 +885,15 @@ var _paintSheet=paintSheet;paintSheet=function(){_paintSheet();if(npe.style.disp
 title();
 
 /* v349: quick replies above the message box */
-var QR=['Hello','Hello, how are you doing?','Hi! What\'s up?','Good morning!','Good night!','On my way','Be right back','Thank you!','Sounds good','Okay','Yes','No','Can you call me?','I love you','Dinner is ready','What are we watching?','I\'m home','Come to the living room','Happy birthday!','See you soon'];
+var QR=['Hey, what\'s up?','Hey, how are you doing?','What\'s up?','What time are you coming?','Where are you?','Hello','Hello, how are you doing?','Hi! What\'s up?','Good morning!','Good night!','On my way','Be right back','Thank you!','Sounds good','Okay','Yes','No','Can you call me?','I love you','Dinner is ready','What are we watching?','I\'m home','Come to the living room','Happy birthday!','See you soon'];
 (function(){var s=document.createElement('style');s.textContent='#qr{display:none;flex:none;gap:8px;overflow-x:auto;white-space:nowrap;padding:7px 10px;background:var(--bar);border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}#qr b{flex:none;padding:7px 13px;border-radius:17px;background:var(--fld);color:var(--tx);font-size:15px;font-weight:500}';document.head.appendChild(s)})();
 var qrBox=document.createElement('div');qrBox.id='qr';$('f').insertBefore(qrBox,$('bar'));
 function qrPool(){var seen={},out=[];Object.keys(H).map(function(k){return H[k]}).filter(function(m){return m&&m.d===DEV&&!m.un&&m.x&&m.x.length>1&&m.x.length<80&&!m.img}).sort(function(a,b){return b.ts-a.ts}).forEach(function(m){if(!seen[m.x]&&out.length<8){seen[m.x]=1;out.push(m.x)}});QR.forEach(function(q){if(!seen[q]){seen[q]=1;out.push(q)}});return out}
-function qrPick(){var raw=t.value.trim(),lo=raw.toLowerCase(),pool=qrPool(),out=[];
- if(lo){pool.forEach(function(p){if(out.length<6&&p.toLowerCase().indexOf(lo)===0&&p.toLowerCase()!==lo)out.push(p)});
+function qrPick(){var raw=t.value.trim(),lo=raw.toLowerCase().replace(/['\u2019]/g,''),pool=qrPool(),out=[];
+ if(lo){pool.forEach(function(p){if(out.length<6&&p.toLowerCase().replace(/['\u2019]/g,'').indexOf(lo)===0&&p.toLowerCase().replace(/['\u2019]/g,'')!==lo)out.push(p)});
   var last=lo.slice(lo.lastIndexOf(' ')+1);
-  if(last)pool.forEach(function(p){if(out.length>=6||out.indexOf(p)>=0||p.toLowerCase()===lo)return;if(p.toLowerCase().split(/\s+/).some(function(w){return w.indexOf(last)===0}))out.push(p)})}
- pool.forEach(function(p){if(out.length<6&&out.indexOf(p)<0&&p.toLowerCase()!==lo)out.push(p)});return out}
+  if(last)pool.forEach(function(p){if(out.length>=6||out.indexOf(p)>=0||p.toLowerCase().replace(/['\u2019]/g,'')===lo)return;if(p.toLowerCase().replace(/['\u2019]/g,'').split(/\s+/).some(function(w){return w.indexOf(last)===0}))out.push(p)})}
+ pool.forEach(function(p){if(out.length<6&&out.indexOf(p)<0&&p.toLowerCase().replace(/['\u2019]/g,'')!==lo)out.push(p)});return out}
 function qrDraw(){var on=!editing&&(document.activeElement===t||t.value.trim());qrBox.style.display=on&&me?'flex':'none';if(!on)return;qrBox.textContent='';
  qrPick().forEach(function(p){var b=document.createElement('b');b.textContent=p;b.onclick=function(){t.value=p;t.oninput();t.focus();qrDraw()};qrBox.appendChild(b)});qrBox.scrollLeft=0}
 t.addEventListener('input',qrDraw);t.addEventListener('focus',qrDraw);t.addEventListener('blur',function(){setTimeout(qrDraw,250)});
@@ -1066,7 +1068,7 @@ sendFile=async function(m,blob){
  if(res.c===200){if(m.st<1)m.st=1;reason=''}else{m.st=-1;reason=res.c===429?'The message relay is busy, wait a minute':(res.c===-1?'No connection ('+res.e+')':'The relay refused ('+res.c+')')}
  save();render()};
 /* #images */
-function gkey(){return String(ls('gk')||'dc6zaTOxFJmzC').trim()}
+function gkey(){return '9ttkrej1OBzxjIrbU04VkZxVXuN0kts6'}
 function gload(q){var g=$('gg'),mm=$('gm');mm.textContent='Loading\u2026';g.innerHTML='';
  var u=q?'https://api.giphy.com/v1/gifs/search?q='+encodeURIComponent(q)+'&':'https://api.giphy.com/v1/gifs/trending?';
  fetch(u+'api_key='+encodeURIComponent(gkey())+'&limit=24&rating=g').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){mm.textContent=j.data.length?'':'No GIFs found';
@@ -1078,7 +1080,7 @@ async function gsend(url){try{if(!me){sheet(true);return}var r=await fetch(url);
  if(blob.size>LIM-used()){alert('Too big for what is left today.');return}
  var o={id:rid(),f:'p',d:DEV,n:me,x:'GIF',fi:1,k:'gif',sz:blob.size,ts:nowSec(),st:0};use(o.id,blob.size,'p');
  await idbPut(TOPIC+':'+o.id,blob);H[o.id]=o;$('gp').className='';render();box.scrollTop=box.scrollHeight;save();sendFile(o,blob)}catch(e){alert('That image could not be loaded.')}}
-function gpanel(){var gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';gp.innerHTML='<div class="gh"><b>GIFs</b><button type="button" id="gx">Done</button></div><input id="gq" type="search" placeholder="Search GIFs" autocomplete="off"><div id="gg"></div><div id="gm"></div>';document.getElementById('app').appendChild(gp);
+function gpanel(){var gp=$('gp');if(!gp){gp=document.createElement('div');gp.id='gp';gp.innerHTML='<div class="gh"><b>GIFs</b><span style="font-size:11px;opacity:.6">Powered by GIPHY</span><button type="button" id="gx">Done</button></div><input id="gq" type="search" placeholder="Search GIPHY" autocomplete="off"><div id="gg"></div><div id="gm"></div>';document.getElementById('app').appendChild(gp);
  $('gx').onclick=function(){gp.className=''};var tm=null;$('gq').addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(function(){gload($('gq').value.trim())},350)})}
  gp.className='on';gload($('gq').value.trim())}
 (function(){try{
@@ -1133,7 +1135,7 @@ function mpanel(){var mg=$('mg');if(!mg){mg=document.createElement('div');mg.id=
   pop.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&b.getAttribute('data-a')==='media'){ev.stopPropagation();pop.className='';var pl=$('plus');if(pl)pl.className='';mpanel()}},true)}
 }catch(e){}})();
 /* v364 phone: messages that always try every way to the TV, iOS-style Settings (solid, Done at the top), version stamp, self-update */
-var BUILD364='v367';
+var BUILD364='v370';
 if(window.visualViewport)visualViewport.addEventListener('resize',function(){setTimeout(function(){window.scrollTo(0,0)},60)});
 var INBOX='https://tvmsg.djonesandres.workers.dev/t/';
 pushRaw=async function(body){var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},12000);
@@ -1168,11 +1170,15 @@ pushRaw2=async function(b){var c=await pushRaw(b);return{c:c,e:window.__pe||''}}
 (function(){try{
  if(sessionStorage.getItem('upd364'))return;
  fetch('index.html?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=367)return;
+  var m=t.match(/var BUILD364='v(\d+)'/);if(!m||(+m[1])<=370)return;
   sessionStorage.setItem('upd364','1');var go=function(){location.reload()};
   if(window.caches)caches.delete('page1').then(go,go);else go()}).catch(function(){})
 }catch(e){}})();
 })();
+</script>
+<script>
+(function(){[].forEach.call(document.querySelectorAll('.lab'),function(l){var kids=[],n=l.nextElementSibling;while(n&&!n.classList.contains('lab')&&n.tagName!=='BUTTON'){kids.push(n);n=n.nextElementSibling}
+ if(!kids.length)return;l.classList.add('pg');function set(o){l.classList.toggle('open',o);kids.forEach(function(k){k.classList.toggle('shut',!o)})}set(false);l.onclick=function(){set(!l.classList.contains('open'))}})})();
 </script>
 </body>
 </html>
